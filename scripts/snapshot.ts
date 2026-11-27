@@ -1,50 +1,86 @@
-import { mkdir, rename, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
+import { chromium } from "playwright"
+import {
+  buildUrl,
+  DEVICE_SCALE_FACTOR,
+  normalizeSiteUrl,
+  shouldOverwrite,
+  THEMES,
+  validateShot,
+  VIEWPORT,
+} from "./lib.ts"
 
-const SITE_URL = (
-  process.env.SITE_URL ?? "https://jakubkarwacki.github.io/"
-).replace(/\/?$/, "/");
-const THEMES = ["dark", "light"] as const;
-const assets = fileURLToPath(new URL("../assets/", import.meta.url));
+const NAV_TIMEOUT = 30_000
+const READY_TIMEOUT = 30_000
+const SHOT_TIMEOUT = 30_000
+const OUT_DIR = process.env.OUT_DIR ?? fileURLToPath(new URL("../assets/", import.meta.url))
+const siteUrl = normalizeSiteUrl(process.env.SITE_URL)
+
+const NO_ANIMATION_CSS = `*, *::before, *::after {
+  animation: none !important; transition: none !important; caret-color: transparent !important;
+}`
+
+async function readIfExists(path: string): Promise<Buffer | null> {
+  try {
+    return await readFile(path)
+  } catch {
+    return null
+  }
+}
 
 async function main(): Promise<void> {
-  await mkdir(assets, { recursive: true });
-  const browser = await chromium.launch();
-  const shots = new Map<string, Buffer>();
+  await mkdir(OUT_DIR, { recursive: true })
+  const browser = await chromium.launch()
+  const shots = new Map<string, Buffer>()
   try {
     for (const theme of THEMES) {
-      const page = await browser.newPage({
-        viewport: { width: 1100, height: 1000 },
-        deviceScaleFactor: 2,
-      });
-      const url = `${SITE_URL}?embed=1&theme=${theme}&view=3d`;
-      const res = await page.goto(url, { waitUntil: "load", timeout: 30_000 });
-      if (!res?.ok()) throw new Error(`${url} -> HTTP ${res?.status()}`);
-      await page.waitForSelector('html[data-ready="1"]', {
-        timeout: 30_000,
-        state: "attached",
-      });
-      const buf = await page
-        .locator("section")
-        .first()
-        .screenshot({ omitBackground: false });
-      shots.set(theme, buf);
-      await page.close();
+      const context = await browser.newContext({
+        viewport: VIEWPORT,
+        deviceScaleFactor: DEVICE_SCALE_FACTOR,
+        reducedMotion: "reduce",
+        colorScheme: theme,
+      })
+      try {
+        const page = await context.newPage()
+        page.setDefaultTimeout(SHOT_TIMEOUT)
+        const url = buildUrl(siteUrl, theme)
+        const res = await page.goto(url, { waitUntil: "load", timeout: NAV_TIMEOUT })
+        if (!res?.ok()) throw new Error(`${url} -> HTTP ${res?.status()}`)
+        await page.waitForSelector('html[data-ready="1"]', {
+          timeout: READY_TIMEOUT,
+          state: "attached",
+        })
+        await page.addStyleTag({ content: NO_ANIMATION_CSS })
+        const buf = await page.locator("section").first().screenshot({
+          omitBackground: false,
+          animations: "disabled",
+          timeout: SHOT_TIMEOUT,
+        })
+        const problem = validateShot(buf)
+        if (problem) throw new Error(`${theme}: suspicious screenshot — ${problem}`)
+        shots.set(theme, buf)
+      } finally {
+        await context.close()
+      }
     }
   } finally {
-    await browser.close();
+    await browser.close()
   }
-  // Write only after every theme succeeded, so existing images are never half-overwritten.
+  // Write only after every theme succeeded; temp file + rename keeps old images intact on failure.
   for (const [theme, buf] of shots) {
-    const target = `${assets}skyline-${theme}.png`;
-    await writeFile(`${target}.tmp`, buf);
-    await rename(`${target}.tmp`, target);
-    console.log(`wrote ${target}`);
+    const target = `${OUT_DIR.replace(/\/?$/, "/")}skyline-${theme}.png`
+    if (!shouldOverwrite(buf, await readIfExists(target))) {
+      console.log(`unchanged ${target}`)
+      continue
+    }
+    await writeFile(`${target}.tmp`, buf)
+    await rename(`${target}.tmp`, target)
+    console.log(`wrote ${target}`)
   }
 }
 
 main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+  console.error(err)
+  process.exit(1)
+})
