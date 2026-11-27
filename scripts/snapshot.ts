@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import {
@@ -14,6 +14,7 @@ import {
 const NAV_TIMEOUT = 30_000
 const READY_TIMEOUT = 30_000
 const SHOT_TIMEOUT = 30_000
+// OUT_DIR overrides the target directory (local dry runs); defaults to the repo's assets/.
 const OUT_DIR = process.env.OUT_DIR ?? fileURLToPath(new URL("../assets/", import.meta.url))
 const siteUrl = normalizeSiteUrl(process.env.SITE_URL)
 
@@ -67,16 +68,27 @@ async function main(): Promise<void> {
   } finally {
     await browser.close()
   }
-  // Write only after every theme succeeded; temp file + rename keeps old images intact on failure.
-  for (const [theme, buf] of shots) {
-    const target = `${OUT_DIR.replace(/\/?$/, "/")}skyline-${theme}.png`
-    if (!shouldOverwrite(buf, await readIfExists(target))) {
-      console.log(`unchanged ${target}`)
-      continue
+  // Write only after every theme succeeded. All temp files are written before any rename,
+  // so a failed write leaves every old image intact; leftovers are removed on error.
+  const pending: { tmp: string; target: string }[] = []
+  try {
+    for (const [theme, buf] of shots) {
+      const target = `${OUT_DIR.replace(/\/?$/, "/")}skyline-${theme}.png`
+      if (!shouldOverwrite(buf, await readIfExists(target))) {
+        console.log(`unchanged ${target}`)
+        continue
+      }
+      const tmp = `${target}.tmp`
+      pending.push({ tmp, target })
+      await writeFile(tmp, buf)
     }
-    await writeFile(`${target}.tmp`, buf)
-    await rename(`${target}.tmp`, target)
-    console.log(`wrote ${target}`)
+    for (const { tmp, target } of pending) {
+      await rename(tmp, target)
+      console.log(`wrote ${target}`)
+    }
+  } catch (err) {
+    await Promise.all(pending.map(({ tmp }) => rm(tmp, { force: true })))
+    throw err
   }
 }
 
