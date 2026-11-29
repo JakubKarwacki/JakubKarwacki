@@ -23,6 +23,8 @@ export interface DeployNode {
   width: number
   top: number
   note?: string
+  /** Where clicking the node's tile in the README leads. */
+  href?: string
 }
 
 export interface DeployEdge {

@@ -85,11 +85,20 @@
   "deploy": {
     "caption": ["ROUTES", "3 DOMAINS · 5 PRODUCTS"],
     "nodes": [
-      { "id": "nx", "label": "Nx_", "kind": "root", "left": 2, "width": 9, "top": 50 },
+      {
+        "id": "nx",
+        "label": "Nx_",
+        "kind": "root",
+        "href": "https://nxdeploy.com/",
+        "left": 2,
+        "width": 9,
+        "top": 50
+      },
       {
         "id": "d1",
         "label": "nxdeploy.com",
         "kind": "domain",
+        "href": "https://nxdeploy.com/",
         "token": "blue",
         "left": 28,
         "width": 22,
@@ -99,6 +108,7 @@
         "id": "d2",
         "label": "noisemon.io",
         "kind": "domain",
+        "href": "https://noisemon.io",
         "token": "cyan",
         "left": 28,
         "width": 22,
@@ -108,6 +118,7 @@
         "id": "d3",
         "label": "yesopen.com",
         "kind": "domain",
+        "href": "https://yesopen.com",
         "token": "yellow",
         "left": 28,
         "width": 22,
@@ -117,6 +128,7 @@
         "id": "p1",
         "label": "BookingHost",
         "kind": "product",
+        "href": "https://nxdeploy.com/projects/bookinghost/",
         "token": "blue",
         "left": 66,
         "width": 32,
@@ -126,6 +138,7 @@
         "id": "p2",
         "label": "YesGen",
         "kind": "product",
+        "href": "https://nxdeploy.com/projects/yesgen/",
         "token": "blue",
         "left": 66,
         "width": 32,
@@ -135,6 +148,7 @@
         "id": "p3",
         "label": "FreshSpin",
         "kind": "product",
+        "href": "https://nxdeploy.com/projects/freshspin/",
         "token": "blue",
         "left": 66,
         "width": 32,
@@ -144,6 +158,7 @@
         "id": "p4",
         "label": "NoiseMon",
         "kind": "product",
+        "href": "https://noisemon.io",
         "token": "cyan",
         "left": 66,
         "width": 32,
@@ -153,6 +168,7 @@
         "id": "p5",
         "label": "YesOpen",
         "kind": "product",
+        "href": "https://yesopen.com",
         "token": "yellow",
         "left": 66,
         "width": 32,
@@ -530,21 +546,21 @@
         {
           "n": "01",
           "name": "BookingHost",
-          "href": "https://nxdeploy.com/BookingHost",
+          "href": "https://nxdeploy.com/projects/bookinghost/",
           "desc": "CRM monorepo: Angular app, Go backend on Cloud Run + Firestore, one shared OpenAPI contract.",
           "stack": "Angular · Go · GCP"
         },
         {
           "n": "02",
           "name": "YesGen",
-          "href": "https://nxdeploy.com/YesGen",
+          "href": "https://nxdeploy.com/projects/yesgen/",
           "desc": "Turns a reference short into a finished 9:16 skit: script, voices, shots and edit, on on-demand GPUs.",
           "stack": "Go · Angular · GPU"
         },
         {
           "n": "03",
           "name": "FreshSpin",
-          "href": "https://nxdeploy.com/FreshSpin",
+          "href": "https://nxdeploy.com/projects/freshspin/",
           "desc": "Lead acquisition for Warsaw lodging and cleaning firms, built from public registries (KRS, CEIDG).",
           "stack": "Go · SQLite · Angular"
         },

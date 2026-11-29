@@ -21,7 +21,7 @@ export function buildAll(data: ProfileData = loadProfile()): Map<string, string>
   const out = new Map<string, string>()
   for (const t of THEMES) {
     out.set(`activity-${t.id}.svg`, buildActivity(t, data))
-    out.set(`deploy-${t.id}.svg`, buildDeploy(t, data))
+    for (const [name, svg] of buildDeploy(t, data)) out.set(`${name}-${t.id}.svg`, svg)
     out.set(`stack-${t.id}.svg`, buildStack(t, data))
     for (const h of HEADINGS) out.set(`heading-${h.id}-${t.id}.svg`, buildHeading(t, h))
     pillSpecs(data).forEach((p, i) => out.set(`pill-${p.id}-${t.id}.svg`, buildPill(t, p, i)))

@@ -1,5 +1,5 @@
 import { esc } from "./svg/common.ts"
-import { deployLabel } from "./svg/deploy.ts"
+import { deployTiles } from "./svg/deploy.ts"
 import { HEADINGS } from "./svg/heading.ts"
 import { indexSlices } from "./svg/index.ts"
 import { pillSpecs } from "./svg/pill.ts"
@@ -67,6 +67,16 @@ export function buildReadme(d: ProfileData, files: Map<string, string>): string 
       return link(r.href, picture(files, `index-${r.key}`, alt, { height: true, align: "top" }))
     })
     .join("<br>\n")
+  // tiles of one row sit on one line without whitespace, rows are joined by <br>, so the images touch
+  const deploy = deployTiles(d)
+    .map((row) =>
+      row
+        .map((t) =>
+          link(t.node?.href, picture(files, t.key, t.label, { height: true, align: "top" })),
+        )
+        .join(""),
+    )
+    .join("<br>\n")
   const longDate = (iso: string) =>
     new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
       month: "short",
@@ -93,7 +103,9 @@ ${picture(files, "activity", `Contribution map of ${s.total.toLocaleString("en-U
 
 ${heading(files, "deploy")}
 
-${picture(files, "deploy", deployLabel(d), { height: true, align: "top" })}
+<p>
+${deploy}
+</p>
 
 ${heading(files, "index")}
 

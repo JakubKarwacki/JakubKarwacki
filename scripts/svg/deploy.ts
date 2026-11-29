@@ -52,8 +52,110 @@ export function packetPhase(i: number): number {
   return i === 0 ? 0 : -Math.round((2.23 - 0.37 * (i - 1)) * 100) / 100
 }
 
-export function buildDeploy(t: Theme, d: ProfileData): string {
-  const css = `.edge{stroke-dasharray:3 3;animation:flow 1.4s linear infinite}\n`
+/** One piece of the map. Tiles with a `node` are links; the rest only carry lines and surface. */
+export interface DeployTile {
+  key: string
+  x: number
+  y: number
+  w: number
+  h: number
+  node?: DeployNode
+  label: string
+}
+
+const TILE_PAD_X = 6
+const TILE_PAD_Y = 3
+/**
+ * A row of images is a line box, which is never shorter than the line height (24 px on GitHub), so thinner rows
+ * would open a gap. Rows must stay at least this tall (the Index group rows are the same 32 px).
+ */
+export const MIN_TILE_ROW = 32
+
+/**
+ * Cuts the map into rows of tiles on whole pixels so that the images stack without seams. Every node gets a tile
+ * just around it (its hit area); the space between and around them is plain, unlinked tiles. Rows are listed
+ * top to bottom, tiles left to right. GitHub strips `<map>` and ignores links inside an `<img>`, so each tile
+ * is its own image wrapped in its own `<a>`.
+ */
+export function deployTiles(d: ProfileData): DeployTile[][] {
+  const boxes = d.deploy.nodes
+    .map((nd) => {
+      const x = px(nd.left)
+      const cy = py(nd.top)
+      return {
+        nd,
+        x0: Math.max(0, Math.floor(x) - TILE_PAD_X),
+        x1: Math.min(WIDTH, Math.ceil(x + (nd.width / 100) * mapW) + TILE_PAD_X),
+        y0: Math.max(0, Math.floor(cy - NODE_H / 2) - TILE_PAD_Y),
+        y1: Math.min(DEPLOY_HEIGHT, Math.ceil(cy + NODE_H / 2) + TILE_PAD_Y),
+      }
+    })
+    .sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0)
+  const clusters: { y0: number; y1: number; items: typeof boxes }[] = []
+  for (const b of boxes) {
+    const last = clusters.at(-1)
+    if (last && b.y0 < last.y1) {
+      last.y1 = Math.max(last.y1, b.y1)
+      last.items.push(b)
+    } else clusters.push({ y0: b.y0, y1: b.y1, items: [b] })
+  }
+  // a gap between two linked rows that would make a too-thin plain row is shared by its neighbours instead
+  for (const [i, c] of clusters.entries()) {
+    const next = clusters[i + 1]
+    if (next && next.y0 - c.y1 > 0 && next.y0 - c.y1 < MIN_TILE_ROW) {
+      const mid = Math.floor((c.y1 + next.y0) / 2)
+      c.y1 = mid
+      next.y0 = mid
+    }
+  }
+  const summary = deployLabel(d)
+  const rows: DeployTile[][] = []
+  const addRow = (y: number, h: number, items: typeof boxes) => {
+    const r = rows.length
+    const tiles: DeployTile[] = []
+    let x = 0
+    const plain = (x1: number) => {
+      if (x1 > x)
+        tiles.push({
+          key: `deploy-${r}-${tiles.length}`,
+          x,
+          y,
+          w: x1 - x,
+          h,
+          label: rows.length === 0 && tiles.length === 0 ? summary : "Deploy map: route lines",
+        })
+      x = Math.max(x, x1)
+    }
+    for (const it of [...items].sort((a, b) => a.x0 - b.x0)) {
+      if (it.x0 < x) throw new Error(`deploy tiles overlap at ${it.nd.id}`)
+      plain(it.x0)
+      tiles.push({
+        key: `deploy-${r}-${tiles.length}`,
+        x,
+        y,
+        w: it.x1 - it.x0,
+        h,
+        node: it.nd,
+        label: it.nd.href
+          ? `${it.nd.label}: ${it.nd.href.replace(/^https?:\/\//, "")}`
+          : it.nd.label,
+      })
+      x = it.x1
+    }
+    plain(WIDTH)
+    rows.push(tiles)
+  }
+  let y = 0
+  for (const c of clusters) {
+    if (c.y0 > y) addRow(y, c.y0 - y, [])
+    addRow(c.y0, c.y1 - c.y0, c.items)
+    y = c.y1
+  }
+  if (y < DEPLOY_HEIGHT) addRow(y, DEPLOY_HEIGHT - y, [])
+  return rows
+}
+
+function scene(t: Theme, d: ProfileData): string {
   let edges = ""
   let packets = ""
   for (const [i, e] of d.deploy.edges.entries()) {
@@ -78,10 +180,26 @@ export function buildDeploy(t: Theme, d: ProfileData): string {
   out += `<g class="fade" ${delay(0.2, 1.2)}>${edges}</g>`
   out += packets
   out += d.deploy.nodes.map((nd, i) => node(t, nd, i)).join("")
-  return svgDoc({
-    height: DEPLOY_HEIGHT,
-    label: deployLabel(d),
-    css,
-    body: `<g class="rise" ${delay(0.1, 0.7)}>${out}</g>`,
-  })
+  return `<g class="rise" ${delay(0.1, 0.7)}>${out}</g>`
+}
+
+/**
+ * One SVG per tile, each showing its window of the same scene (so stacked they equal the whole map and the
+ * packets, which start together, travel across the joints).
+ */
+export function buildDeploy(t: Theme, d: ProfileData): [string, string][] {
+  const css = `.edge{stroke-dasharray:3 3;animation:flow 1.4s linear infinite}\n`
+  const body = scene(t, d)
+  return deployTiles(d)
+    .flat()
+    .map((tile) => [
+      tile.key,
+      svgDoc({
+        height: tile.h,
+        width: tile.w,
+        label: tile.label,
+        css,
+        body: `<g transform="translate(${-tile.x} ${-tile.y})">${body}</g>`,
+      }),
+    ])
 }

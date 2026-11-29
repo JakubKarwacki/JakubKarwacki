@@ -4,15 +4,16 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { buildAll, loadProfile } from "./build-svg.ts"
 import { HEIGHT, WIDTH } from "./header/plan.ts"
 import { buildReadme } from "./readme.ts"
-import { packetPhase } from "./svg/deploy.ts"
+import { deployTiles, MIN_TILE_ROW, packetPhase } from "./svg/deploy.ts"
 import { sansWidth, wrap } from "./svg/index.ts"
 import { contrast, DARK, ensureContrast, LIGHT } from "./svg/theme.ts"
 
 const files = buildAll()
 const data = loadProfile()
+const TILES = deployTiles(data)
 const SECTIONS = [
   "activity",
-  "deploy",
+  ...TILES.flat().map((t) => t.key),
   "stack",
   ...["activity", "deploy", "index", "stack"].map((h) => `heading-${h}`),
   ...["website", "linkedin", "mail", "contributions", "best-day", "streak", "award"].map(
@@ -22,7 +23,7 @@ const SECTIONS = [
   "index-g1",
   ...data.index.flatMap((g) => g.rows.map((r) => `index-r${r.n}`)),
 ]
-const isPill = (name: string) => name.startsWith("pill-")
+const isPill = (name: string) => name.startsWith("pill-") || name.startsWith("deploy-")
 const budgetKB = () => 250
 const cssOf = (svg: string) => svg.match(/<style>([\s\S]*?)<\/style>/)![1]!
 
@@ -89,12 +90,104 @@ describe("build-svg", () => {
       ...data.links.map((l) => l.href),
       data.award.href,
       ...data.index.flatMap((g) => g.rows.map((r) => r.href)),
+      ...data.deploy.nodes.map((nd) => nd.href!),
     ])
       expect(readme).toContain(`<a href="${href}">`)
   })
 
+  it("points the index rows and map nodes at the project pages and product sites", () => {
+    const rows = Object.fromEntries(data.index.flatMap((g) => g.rows).map((r) => [r.name, r.href]))
+    const nodes = Object.fromEntries(data.deploy.nodes.map((nd) => [nd.label, nd.href]))
+    const page = (slug: string) => `https://nxdeploy.com/projects/${slug}/`
+    expect(rows["BookingHost"]).toBe(page("bookinghost"))
+    expect(rows["YesGen"]).toBe(page("yesgen"))
+    expect(rows["FreshSpin"]).toBe(page("freshspin"))
+    expect(nodes).toEqual({
+      Nx_: "https://nxdeploy.com/",
+      "nxdeploy.com": "https://nxdeploy.com/",
+      "noisemon.io": "https://noisemon.io",
+      "yesopen.com": "https://yesopen.com",
+      BookingHost: page("bookinghost"),
+      YesGen: page("yesgen"),
+      FreshSpin: page("freshspin"),
+      NoiseMon: "https://noisemon.io",
+      YesOpen: "https://yesopen.com",
+    })
+  })
+
+  describe("clickable deploy map", () => {
+    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8")
+    const tiles = TILES.flat()
+    const node = (id: string) => tiles.find((t) => t.node?.id === id)!
+
+    it("makes one linked tile per node and leaves the rest plain", () => {
+      expect(
+        tiles
+          .filter((t) => t.node)
+          .map((t) => t.node!.id)
+          .sort(),
+      ).toEqual(data.deploy.nodes.map((nd) => nd.id).sort())
+      for (const t of tiles) {
+        const re = new RegExp(
+          `(<a href="([^"]*)">)?<picture><source [^>]*srcset="assets/readme/${t.key}-dark\\.svg">`,
+        )
+        const m = readme.match(re)!
+        expect(m, t.key).not.toBeNull()
+        expect(m[2], t.key).toBe(t.node?.href)
+      }
+    })
+
+    it("tiles the full map exactly, on whole pixels, row by row", () => {
+      let y = 0
+      for (const row of TILES) {
+        let x = 0
+        for (const t of row) {
+          expect(t.y).toBe(y)
+          expect(t.h).toBe(row[0]!.h)
+          expect(t.x).toBe(x)
+          expect(Number.isInteger(t.x + t.y + t.w + t.h)).toBe(true)
+          x += t.w
+        }
+        expect(x).toBe(830)
+        y += row[0]!.h
+      }
+      expect(y).toBe(363)
+    })
+
+    it("keeps every row at least a line box tall so GitHub adds no gaps between rows", () => {
+      for (const row of TILES) expect(row[0]!.h).toBeGreaterThanOrEqual(MIN_TILE_ROW)
+    })
+
+    it("keeps every node fully inside its own tile", () => {
+      for (const t of tiles.filter((x) => x.node)) {
+        const svg = files.get(`${t.key}-dark.svg`)!
+        expect(svg).toContain(`>${t.node!.label}</text>`)
+        expect(svg).toContain(`viewBox="0 0 ${t.w} ${t.h}"`)
+        expect(svg).toContain(`translate(${-t.x} ${-t.y})`)
+      }
+    })
+
+    it("gives every tile a non-empty alt describing it", () => {
+      expect(node("p1").label).toBe("BookingHost: nxdeploy.com/projects/bookinghost/")
+      expect(node("p4").label).toBe("NoiseMon: noisemon.io")
+      for (const t of tiles) expect(t.label.length).toBeGreaterThan(5)
+      expect(tiles[0]!.label).toContain("Deploy map: Nx_ routes to nxdeploy.com")
+    })
+
+    it("joins the tiles of a row without whitespace and the rows with <br>", () => {
+      const after = readme.split("heading-deploy-light.svg")[1]!
+      const block = after.split("<p>\n")[1]!.split("\n</p>")[0]!
+      const rows = block.split("<br>\n")
+      expect(rows.length).toBe(TILES.length)
+      rows.forEach((r, i) => {
+        expect(r).not.toMatch(/>\s+</)
+        expect((r.match(/<picture>/g) ?? []).length).toBe(TILES[i]!.length)
+      })
+    })
+  })
+
   describe.each([...files])("%s", (name, svg) => {
-    it("is well-formed XML with an 830-wide viewBox (pills: shrink-wrapped)", () => {
+    it("is well-formed XML with an 830-wide viewBox (pills and map tiles: shrink-wrapped)", () => {
       const root = parse(svg).documentElement
       expect(root.tagName).toBe("svg")
       expect(root.getAttribute("viewBox")).toMatch(isPill(name) ? /^0 0 \d+ \d+$/ : /^0 0 830 \d+$/)
@@ -195,7 +288,10 @@ describe("build-svg", () => {
   it("matches the mockup's section heights so GitHub's margins land on its spacing", () => {
     const h = (name: string) =>
       Number(files.get(`${name}-dark.svg`)!.match(/viewBox="0 0 830 (\d+)"/)![1])
-    expect(h("deploy")).toBe(363)
+    const mapRows = TILES.map((row) =>
+      Number(files.get(`${row[0]!.key}-dark.svg`)!.match(/viewBox="0 0 \d+ (\d+)"/)![1]),
+    )
+    expect(mapRows.reduce((a, b) => a + b, 0)).toBe(363)
     expect(h("stack")).toBe(459)
     expect(h("activity")).toBe(419)
     expect(h("heading-activity")).toBe(27)
@@ -228,7 +324,7 @@ describe("build-svg", () => {
   })
 
   describe("deploy motion", () => {
-    const deploy = files.get("deploy-dark.svg")!
+    const deploy = files.get(`${TILES[0]![0]!.key}-dark.svg`)!
 
     it("sends one packet along every edge with the mockup's phases", () => {
       const packets = [
@@ -272,7 +368,9 @@ describe("build-svg", () => {
     const stack = files.get("stack-dark.svg")!
     for (const chip of data.stack.flatMap((g) => g.chips))
       expect(stack).toContain(`>${chip.name.replace(/&/g, "&amp;")}</text>`)
-    const deploy = files.get("deploy-dark.svg")!
+    const deploy = TILES.flat()
+      .map((t) => files.get(`${t.key}-dark.svg`)!)
+      .join("")
     for (const node of data.deploy.nodes) expect(deploy).toContain(`>${node.label}</text>`)
   })
 })
