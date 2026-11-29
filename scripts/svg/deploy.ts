@@ -170,11 +170,13 @@ interface Win {
 
 /** Stroke width, linecap and rounding of the window: anything within this distance still paints into it. */
 const CLIP_MARGIN = 4
+/** The `rise` entrance shifts the scene down by up to 12 px, so content above the window paints into it meanwhile. */
+const RISE_SHIFT = 12
 
 const hits = (b: { x0: number; y0: number; x1: number; y1: number }, win: Win) =>
   b.x1 >= win.x - CLIP_MARGIN &&
   b.x0 <= win.x + win.w + CLIP_MARGIN &&
-  b.y1 >= win.y - CLIP_MARGIN &&
+  b.y1 >= win.y - CLIP_MARGIN - RISE_SHIFT &&
   b.y0 <= win.y + win.h + CLIP_MARGIN
 
 /** True when the cubic comes within the margin of the window (sampled densely, so a bbox miss never keeps it). */
