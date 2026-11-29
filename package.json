@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "render": "node scripts/render-readme.ts",
+    "build:svg": "node scripts/build-svg.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -18,9 +18,9 @@
   "devDependencies": {
     "@eslint/js": "^9.0.0",
     "@types/node": "^26.0.0",
+    "@xmldom/xmldom": "^0.9.12",
     "eslint": "^9.0.0",
     "eslint-config-prettier": "^10.0.0",
-    "playwright": "^1.55.0",
     "prettier": "^3.6.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.0.0",

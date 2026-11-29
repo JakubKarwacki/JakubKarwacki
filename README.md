@@ -1,4 +1,9 @@
-<p align="center"><img src="assets/readme/header.png" alt="Header: topographic contour map with a halftone Nx mark" width="830"></p>
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/header-dark.svg">
+  <img src="assets/readme/header-light.svg" alt="Header: topographic contour map with a halftone Nx mark" width="830">
+</picture>
+</p>
 
 <p align="center">
   <a href="https://nxdeploy.com/">Website · <b>nxdeploy.com</b></a> ·
@@ -13,9 +18,19 @@
 
 Solution Architect at BookingHost. I work with AI models every day, do reverse engineering, and build IoT systems — like [ReVitalize](https://www.jamesdysonaward.org/pl-PL/2024/project/revitalize), a sensor-based rehabilitation support system and national runner-up in the James Dyson Award 2024. I study Programming with Elements of AI at WSKZ.
 
-<img src="assets/readme/activity.png" alt="01 Activity: contribution map of 3,844 contributions between Nov 23, 2025 and Nov 26, 2026 (busiest day Nov 5, 2026 with 306, longest streak 14 days, Jul 14–27), a cumulative chart over 12 months and a bar chart of the last 30 days" width="830">
+### 01 · Activity
 
-<img src="assets/readme/deploy.png" alt="02 Deploy map: Nx routes to nxdeploy.com (BookingHost, YesGen, FreshSpin), noisemon.io (NoiseMon) and yesopen.com (YesOpen, QA and frontend)" width="830">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/activity-dark.svg">
+  <img src="assets/readme/activity-light.svg" alt="contribution map of 3,844 contributions between Nov 23, 2025 and Nov 26, 2026 (busiest day Nov 5, 2026 with 306, longest streak 14 days, Jul 14–27), a cumulative chart over 12 months and a bar chart of the last 30 days" width="830">
+</picture>
+
+### 02 · Deploy map
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/deploy-dark.svg">
+  <img src="assets/readme/deploy-light.svg" alt="Nx routes to nxdeploy.com (BookingHost, YesGen, FreshSpin), noisemon.io (NoiseMon) and yesopen.com (YesOpen, QA and frontend)" width="830">
+</picture>
 
 ### 03 · Index
 
@@ -54,4 +69,9 @@ Solution Architect at BookingHost. I work with AI models every day, do reverse e
   </tr>
 </table>
 
-<img src="assets/readme/stack.png" alt="04 Stack. Languages: Python, TypeScript, JavaScript, Go, Rust, C, C++, C#, PHP, SQL. Web: HTML, CSS, Tailwind, Angular, React, Vue, Vite. Data and cloud: PostgreSQL, GCP, Firebase, Docker. Systems and DevOps: Linux, Windows, GitHub Actions, DevOps (CI/CD), ffmpeg. Design and 3D: Fusion 360, Inventor, Blender, Inkscape, GIMP. Focus: AI models, reverse engineering, IoT, automation, 3D printing" width="830">
+### 04 · Stack
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/stack-dark.svg">
+  <img src="assets/readme/stack-light.svg" alt="Languages: Python, TypeScript, JavaScript, Go, Rust, C, C++, C#, PHP, SQL. Web: HTML, CSS, Tailwind, Angular, React, Vue, Vite. Data and cloud: PostgreSQL, GCP, Firebase, Docker. Systems and DevOps: Linux, Windows, GitHub Actions, DevOps (CI/CD), ffmpeg. Design and 3D: Fusion 360, Inventor, Blender, Inkscape, GIMP. Focus: AI models, reverse engineering, IoT, automation, 3D printing" width="830">
+</picture>
