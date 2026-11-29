@@ -1,4 +1,4 @@
-import { esc, MONO_ADV, n, delay, panel, sec, svgDoc, WIDTH } from "./common.ts"
+import { esc, MONO_ADV, n, delay, panel, panelDefs, sec, svgDoc, WIDTH } from "./common.ts"
 import type { Theme } from "./theme.ts"
 import type { DeployNode, ProfileData } from "./types.ts"
 
@@ -20,10 +20,10 @@ function node(t: Theme, nd: DeployNode, i: number): string {
   const d = 0.3 + i * 0.07
   const textLen = nd.label.length * 12 * MONO_ADV
   if (nd.kind === "root") {
-    return `<g class="fade" ${delay(d)}><rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${NODE_H}" rx="10" fill="${t.fg}"/><text x="${n(x + w / 2)}" y="${n(cy + 4)}" text-anchor="middle" font-size="12" letter-spacing="0" fill="${t.bg}" textLength="${n(textLen)}" lengthAdjust="spacingAndGlyphs">${esc(nd.label)}</text></g>`
+    return `<g class="fade" ${delay(d)}><rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${NODE_H}" rx="10" fill="${t.fg}"/><text x="${n(x + w / 2)}" y="${n(cy + 4)}" text-anchor="middle" font-size="12" letter-spacing="0" fill="${t.ink}" textLength="${n(textLen)}" lengthAdjust="spacingAndGlyphs">${esc(nd.label)}</text></g>`
   }
   const c = t.tok[nd.token ?? "blue"]
-  let out = `<g class="fade" ${delay(d)}><rect x="${n(x + 0.5)}" y="${n(y + 0.5)}" width="${n(w - 1)}" height="${NODE_H - 1}" rx="10" fill="${c}" fill-opacity=".09" stroke="${c}" stroke-opacity=".4"/>`
+  let out = `<g class="fade" ${delay(d)}><rect x="${n(x + 0.5)}" y="${n(y + 0.5)}" width="${n(w - 1)}" height="${NODE_H - 1}" rx="10" fill="${t.bg3}"/><rect x="${n(x + 0.5)}" y="${n(y + 0.5)}" width="${n(w - 1)}" height="${NODE_H - 1}" rx="10" fill="${c}" fill-opacity=".07" stroke="${c}" stroke-opacity=".33"/>`
   out += `<circle class="pulse" style="--p:-1.3s" cx="${n(x + 14)}" cy="${n(cy)}" r="3" fill="${c}"/>`
   out += `<text x="${n(x + 26)}" y="${n(cy + 4)}" font-size="12" letter-spacing="0" fill="${t.fg}" textLength="${n(textLen)}" lengthAdjust="spacingAndGlyphs">${esc(nd.label)}</text>`
   if (nd.note) {
@@ -31,6 +31,20 @@ function node(t: Theme, nd: DeployNode, i: number): string {
     out += `<text x="${n(x + w - 11)}" y="${n(cy + 4)}" text-anchor="end" font-size="11" letter-spacing="0" fill="${t.muted}" textLength="${n(noteLen)}" lengthAdjust="spacingAndGlyphs">${esc(nd.note)}</text>`
   }
   return out + "</g>"
+}
+
+/** Accessible summary derived from the nodes: products belong to the domain that shares their colour token. */
+function deployLabel(d: ProfileData): string {
+  const root = d.deploy.nodes.find((x) => x.kind === "root")?.label ?? ""
+  const parts = d.deploy.nodes
+    .filter((x) => x.kind === "domain")
+    .map((dom) => {
+      const kids = d.deploy.nodes
+        .filter((x) => x.kind === "product" && x.token === dom.token)
+        .map((x) => (x.note ? `${x.label}, ${x.note.replace(" · ", " and ")}` : x.label))
+      return `${dom.label} (${kids.join(", ")})`
+    })
+  return `Deploy map: ${root} routes to ${parts.join(", ")}`
 }
 
 export function buildDeploy(t: Theme, d: ProfileData): string {
@@ -50,15 +64,14 @@ export function buildDeploy(t: Theme, d: ProfileData): string {
     const p = (x: number, y: number) => `${n(px(x))} ${n(py(y))}`
     edges += `<path class="edge" d="M${p(x0, y0)}C${p(a, b)},${p(c, dd)},${p(x1, y1)}" fill="none" stroke="${t.tok[e.token]}" stroke-opacity=".75"/>`
   }
-  let out = panel(t, 0, 0, WIDTH, DEPLOY_HEIGHT)
+  let out = panelDefs(t) + panel(t, 0, 0, WIDTH, DEPLOY_HEIGHT)
   out += `<text x="${PAD}" y="30" fill="${t.muted}">${esc(d.deploy.caption[0])}</text>`
   out += `<text x="${WIDTH - PAD}" y="30" text-anchor="end" fill="${t.muted}">${esc(d.deploy.caption[1])}</text>`
   out += `<g class="fade" style="--d:${sec(0.2)}">${edges}</g>`
   out += d.deploy.nodes.map((nd, i) => node(t, nd, i)).join("")
   return svgDoc({
     height: DEPLOY_HEIGHT,
-    label:
-      "Deploy map: Nx routes to nxdeploy.com (BookingHost, YesGen, FreshSpin), noisemon.io (NoiseMon) and yesopen.com (YesOpen, QA and frontend)",
+    label: deployLabel(d),
     css,
     body: `<g class="rise" ${delay(0)}>${out}</g>`,
   })

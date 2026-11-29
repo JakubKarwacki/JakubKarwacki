@@ -2,13 +2,27 @@ export type Token = "blue" | "purple" | "green" | "yellow" | "red" | "cyan"
 
 export interface Theme {
   id: "dark" | "light"
-  /** Page background of GitHub in this mode. Used only for text on inverted badges and contrast maths, never painted. */
+  /** Page background of GitHub in this mode. Used only for contrast maths, never painted. */
   bg: string
+  /** Text on top of `fg`-coloured shapes (inverted badges, root node). */
+  ink: string
   fg: string
   muted: string
   subtle: string
   border: string
   faint: string
+  line2: string
+  line3: string
+  /** Panel surface gradient, top and bottom. */
+  panelTop: string
+  panelBot: string
+  /** Surface steps of the mockup: bg-2 (group headers), bg-3 (nodes), bg-4 (label segments). */
+  bg2: string
+  bg3: string
+  bg4: string
+  /** Header canvas and the faint Nx glyph layer. */
+  hdr: string
+  word: string
   /** Contribution ramp, level 0..4. */
   ramp: string[]
   tok: Record<Token, string>
@@ -19,12 +33,22 @@ export interface Theme {
 export const DARK: Theme = {
   id: "dark",
   bg: "#0d1117",
-  fg: "#f0f6fc",
-  muted: "#9198a1",
-  subtle: "#6e7681",
-  border: "#3d444d",
-  faint: "#262c36",
-  ramp: ["#1a2029", "#1b3048", "#24507d", "#3a80c4", "#61afef"],
+  ink: "#0A0A0B",
+  fg: "#EDEDED",
+  muted: "#8E8E93",
+  subtle: "#6E6E73",
+  border: "#222225",
+  faint: "#1C1C1E",
+  line2: "#2E2E31",
+  line3: "#3A3A3D",
+  panelTop: "#141416",
+  panelBot: "#0B0B0C",
+  bg2: "#0F0F10",
+  bg3: "#141415",
+  bg4: "#18181A",
+  hdr: "#0A0A0B",
+  word: "#18181A",
+  ramp: ["#18181B", "#1b3048", "#24507d", "#3a80c4", "#61afef"],
   tok: {
     blue: "#61afef",
     purple: "#c678dd",
@@ -33,18 +57,28 @@ export const DARK: Theme = {
     red: "#e06c75",
     cyan: "#56b6c2",
   },
-  minor: "#3b4a5e",
-  major: "#8b98a9",
+  minor: "#46464C",
+  major: "#A1A1A6",
 }
 
 export const LIGHT: Theme = {
   id: "light",
   bg: "#ffffff",
+  ink: "#ffffff",
   fg: "#1f2328",
   muted: "#59636e",
   subtle: "#818b98",
   border: "#d1d9e0",
   faint: "#e6eaef",
+  line2: "#d1d9e0",
+  line3: "#d1d9e0",
+  panelTop: "#ffffff",
+  panelBot: "#f6f8fa",
+  bg2: "#f6f8fa",
+  bg3: "#f6f8fa",
+  bg4: "#eaeef2",
+  hdr: "#f6f8fa",
+  word: "#e6eaef",
   ramp: ["#e9edf1", "#b6d9f5", "#79b9ee", "#3a8fe0", "#0969da"],
   tok: {
     blue: "#0969da",

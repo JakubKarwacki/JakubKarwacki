@@ -24,6 +24,6 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-        env:
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       - run: pnpm check
+      - name: Generated files are up to date
+        run: pnpm build:svg && git diff --exit-code

@@ -85,14 +85,7 @@
   "deploy": {
     "caption": ["ROUTES", "3 DOMAINS · 5 PRODUCTS"],
     "nodes": [
-      {
-        "id": "nx",
-        "label": "Nx_",
-        "kind": "root",
-        "left": 2,
-        "width": 9,
-        "top": 50
-      },
+      { "id": "nx", "label": "Nx_", "kind": "root", "left": 2, "width": 9, "top": 50 },
       {
         "id": "d1",
         "label": "nxdeploy.com",
@@ -168,38 +161,14 @@
       }
     ],
     "edges": [
-      {
-        "curve": [11, 50, 19.5, 50, 19.5, 18, 28, 18],
-        "token": "blue"
-      },
-      {
-        "curve": [11, 50, 19.5, 50, 19.5, 62, 28, 62],
-        "token": "cyan"
-      },
-      {
-        "curve": [11, 50, 19.5, 50, 19.5, 86, 28, 86],
-        "token": "yellow"
-      },
-      {
-        "curve": [50, 18, 58, 18, 58, 6, 66, 6],
-        "token": "blue"
-      },
-      {
-        "curve": [50, 18, 58, 18, 58, 22, 66, 22],
-        "token": "blue"
-      },
-      {
-        "curve": [50, 18, 58, 18, 58, 38, 66, 38],
-        "token": "blue"
-      },
-      {
-        "curve": [50, 62, 58, 62, 58, 62, 66, 62],
-        "token": "cyan"
-      },
-      {
-        "curve": [50, 86, 58, 86, 58, 86, 66, 86],
-        "token": "yellow"
-      }
+      { "curve": [11, 50, 19.5, 50, 19.5, 18, 28, 18], "token": "blue" },
+      { "curve": [11, 50, 19.5, 50, 19.5, 62, 28, 62], "token": "cyan" },
+      { "curve": [11, 50, 19.5, 50, 19.5, 86, 28, 86], "token": "yellow" },
+      { "curve": [50, 18, 58, 18, 58, 6, 66, 6], "token": "blue" },
+      { "curve": [50, 18, 58, 18, 58, 22, 66, 22], "token": "blue" },
+      { "curve": [50, 18, 58, 18, 58, 38, 66, 38], "token": "blue" },
+      { "curve": [50, 62, 58, 62, 58, 62, 66, 62], "token": "cyan" },
+      { "curve": [50, 86, 58, 86, 58, 86, 66, 86], "token": "yellow" }
     ]
   },
   "stack": [
@@ -524,6 +493,87 @@
           "paths": [
             "M440-181 240-296q-19-11-29.5-29.5T200-365v-230q0-21 10.5-39.5T240-664l200-115q19-11 40-11t40 11l200 115q19 11 29.5 29.5T760-595v230q0 21-10.5 39.5T720-296L520-181q-19 11-40 11t-40-11ZM120-640q-17 0-28.5-11.5T80-680v-120q0-33 23.5-56.5T160-880h120q17 0 28.5 11.5T320-840q0 17-11.5 28.5T280-800H160v120q0 17-11.5 28.5T120-640Zm40 560q-33 0-56.5-23.5T80-160v-120q0-17 11.5-28.5T120-320q17 0 28.5 11.5T160-280v120h120q17 0 28.5 11.5T320-120q0 17-11.5 28.5T280-80H160Zm640 0H680q-17 0-28.5-11.5T640-120q0-17 11.5-28.5T680-160h120v-120q0-17 11.5-28.5T840-320q17 0 28.5 11.5T880-280v120q0 33-23.5 56.5T800-80Zm0-600v-120H680q-17 0-28.5-11.5T640-840q0-17 11.5-28.5T680-880h120q33 0 56.5 23.5T880-800v120q0 17-11.5 28.5T840-640q-17 0-28.5-11.5T800-680Zm-478 61-42 24v45l160 93v184l40 23 40-23v-184l160-93v-45l-42-24-158 93-158-93Z"
           ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "id": "website",
+      "label": "Website",
+      "value": "nxdeploy.com",
+      "href": "https://nxdeploy.com/"
+    },
+    {
+      "id": "linkedin",
+      "label": "LinkedIn",
+      "value": "jakub-karwacki",
+      "href": "https://www.linkedin.com/in/jakub-karwacki/"
+    },
+    {
+      "id": "mail",
+      "label": "Mail",
+      "value": "awdykowicz.jakub@gmail.com",
+      "href": "mailto:awdykowicz.jakub@gmail.com"
+    }
+  ],
+  "award": {
+    "label": "James Dyson Award 2024",
+    "value": "2nd place · PL",
+    "href": "https://www.jamesdysonaward.org/pl-PL/2024/project/revitalize"
+  },
+  "index": [
+    {
+      "group": "Products",
+      "token": "blue",
+      "rows": [
+        {
+          "n": "01",
+          "name": "BookingHost",
+          "href": "https://nxdeploy.com/BookingHost",
+          "desc": "CRM monorepo: Angular app, Go backend on Cloud Run + Firestore, one shared OpenAPI contract.",
+          "stack": "Angular · Go · GCP"
+        },
+        {
+          "n": "02",
+          "name": "YesGen",
+          "href": "https://nxdeploy.com/YesGen",
+          "desc": "Turns a reference short into a finished 9:16 skit: script, voices, shots and edit, on on-demand GPUs.",
+          "stack": "Go · Angular · GPU"
+        },
+        {
+          "n": "03",
+          "name": "FreshSpin",
+          "href": "https://nxdeploy.com/FreshSpin",
+          "desc": "Lead acquisition for Warsaw lodging and cleaning firms, built from public registries (KRS, CEIDG).",
+          "stack": "Go · SQLite · Angular"
+        },
+        {
+          "n": "04",
+          "name": "YesOpen",
+          "href": "https://yesopen.com",
+          "desc": "Managed Google Business Profile service. I support testing; frontend during prototyping.",
+          "stack": "QA · frontend"
+        }
+      ]
+    },
+    {
+      "group": "IoT",
+      "token": "red",
+      "rows": [
+        {
+          "n": "05",
+          "name": "NoiseMon",
+          "href": "https://noisemon.io",
+          "desc": "Noise sensor for rental apartments: 24/7 levels, FFT party detection, escalating alerts.",
+          "stack": "ESP32 · C · Go"
+        },
+        {
+          "n": "06",
+          "name": "ReVitalize",
+          "href": "https://www.jamesdysonaward.org/pl-PL/2024/project/revitalize",
+          "desc": "Sensor system supporting medical rehabilitation. 2nd place, James Dyson Award 2024 (PL).",
+          "stack": "sensors · electronics"
         }
       ]
     }

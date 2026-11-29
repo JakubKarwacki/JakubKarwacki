@@ -53,16 +53,30 @@ export function delay(s: number): string {
   return `style="--d:${sec(s)}"`
 }
 
-export function svgDoc(opts: { height: number; label: string; css: string; body: string }): string {
-  const { height, label, css, body } = opts
+export function svgDoc(opts: {
+  height: number
+  label: string
+  css: string
+  body: string
+  width?: number
+}): string {
+  const { height, label, css, body, width = WIDTH } = opts
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}" width="${WIDTH}" height="${height}" role="img" aria-label="${esc(label)}">\n` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(label)}">\n` +
     `<title>${esc(label)}</title>\n<style>${BASE_CSS}${css}</style>\n${body}\n</svg>\n`
   )
 }
 
-/** Outline only: GitHub supplies the page background. */
+/** Surface gradient shared by every panel of a file (bounding-box units, so one definition fits all). */
+export function panelDefs(t: Theme): string {
+  return `<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.panelTop}"/><stop offset="1" stop-color="${t.panelBot}"/></linearGradient></defs>`
+}
+
+/** Mockup surface: vertical gradient, 1px line, 14px radius and a faint top highlight in dark mode. Needs `panelDefs`. */
 export function panel(t: Theme, x: number, y: number, w: number, h: number): string {
-  return `<rect x="${n(x + 0.5)}" y="${n(y + 0.5)}" width="${n(w - 1)}" height="${n(h - 1)}" rx="8" fill="none" stroke="${t.border}"/>`
+  let out = `<rect x="${n(x + 0.5)}" y="${n(y + 0.5)}" width="${n(w - 1)}" height="${n(h - 1)}" rx="14" fill="url(#pg)" stroke="${t.border}"/>`
+  if (t.id === "dark")
+    out += `<line x1="${n(x + 14)}" y1="${n(y + 1.5)}" x2="${n(x + w - 14)}" y2="${n(y + 1.5)}" stroke="#fff" stroke-opacity=".05"/>`
+  return out
 }
