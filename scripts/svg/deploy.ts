@@ -1,4 +1,4 @@
-import { esc, MONO_ADV, n, delay, panel, panelDefs, svgDoc, WIDTH } from "./common.ts"
+import { BASE_CSS, esc, MONO_ADV, n, delay, panel, panelDefs, svgDoc, WIDTH } from "./common.ts"
 import type { Theme } from "./theme.ts"
 import type { DeployNode, ProfileData } from "./types.ts"
 
@@ -50,6 +50,14 @@ export function deployLabel(d: ProfileData): string {
 /** Mockup phases of the travelling packets: edge 0 starts at 0, the others are spread evenly over the 2.6 s loop. */
 export function packetPhase(i: number): number {
   return i === 0 ? 0 : -Math.round((2.23 - 0.37 * (i - 1)) * 100) / 100
+}
+
+/** Alt of a linked tile: the label, plus the target unless it only repeats the label. */
+function linkLabel(nd: DeployNode): string {
+  const target = nd.href?.replace(/^https?:\/\//, "").replace(/\/$/, "")
+  return target && target !== nd.label
+    ? `${nd.label}: ${nd.href!.replace(/^https?:\/\//, "")}`
+    : nd.label
 }
 
 /** One piece of the map. Tiles with a `node` are links; the rest only carry lines and surface. */
@@ -122,7 +130,7 @@ export function deployTiles(d: ProfileData): DeployTile[][] {
           y,
           w: x1 - x,
           h,
-          label: rows.length === 0 && tiles.length === 0 ? summary : "Deploy map: route lines",
+          label: rows.length === 0 && tiles.length === 0 ? summary : "",
         })
       x = Math.max(x, x1)
     }
@@ -136,9 +144,7 @@ export function deployTiles(d: ProfileData): DeployTile[][] {
         w: it.x1 - it.x0,
         h,
         node: it.nd,
-        label: it.nd.href
-          ? `${it.nd.label}: ${it.nd.href.replace(/^https?:\/\//, "")}`
-          : it.nd.label,
+        label: linkLabel(it.nd),
       })
       x = it.x1
     }
@@ -155,10 +161,75 @@ export function deployTiles(d: ProfileData): DeployTile[][] {
   return rows
 }
 
-function scene(t: Theme, d: ProfileData): string {
+interface Win {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** Stroke width, linecap and rounding of the window: anything within this distance still paints into it. */
+const CLIP_MARGIN = 4
+
+const hits = (b: { x0: number; y0: number; x1: number; y1: number }, win: Win) =>
+  b.x1 >= win.x - CLIP_MARGIN &&
+  b.x0 <= win.x + win.w + CLIP_MARGIN &&
+  b.y1 >= win.y - CLIP_MARGIN &&
+  b.y0 <= win.y + win.h + CLIP_MARGIN
+
+/** True when the cubic comes within the margin of the window (sampled densely, so a bbox miss never keeps it). */
+function curveHits(pts: number[], win: Win): boolean {
+  const [x0, y0, a, b, c, d, x1, y1] = pts.map((v, i) => (i % 2 ? py(v) : px(v))) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ]
+  const at = (u: number, p0: number, p1: number, p2: number, p3: number) =>
+    (1 - u) ** 3 * p0 + 3 * (1 - u) ** 2 * u * p1 + 3 * (1 - u) * u * u * p2 + u ** 3 * p3
+  for (let i = 0; i <= 400; i++) {
+    const u = i / 400
+    const x = at(u, x0, a, c, x1)
+    const y = at(u, y0, b, d, y1)
+    if (hits({ x0: x, x1: x, y0: y, y1: y }, win)) return true
+  }
+  return false
+}
+
+/** Text boxes are over-estimated on purpose: a false positive costs bytes, a false negative a visible cut. */
+const textBox = (x: number, y: number, len: number, anchorEnd = false) => ({
+  x0: anchorEnd ? x - len * 8 : x,
+  x1: anchorEnd ? x : x + len * 8,
+  y0: y - 14,
+  y1: y + 6,
+})
+
+/** The shared rules a tile actually uses (class selectors and the keyframes they name), plus reduced motion. */
+function usedCss(body: string): string {
+  const used = new Set([
+    "rise",
+    ...["fade", "pulse", "packet"].filter((c) => body.includes(`class="${c}"`)),
+  ])
+  if (body.includes('class="edge"')) used.add("flow")
+  return BASE_CSS.split("\n")
+    .filter((l) => {
+      const m = l.match(/^@keyframes (\w+)|^\.(\w+)\{/)
+      return m ? used.has((m[1] ?? m[2])!) : l.startsWith("@media")
+    })
+    .join("\n")
+    .concat("\n")
+}
+
+/** The part of the scene that paints into `win`; offsets and timings are those of the whole scene. */
+function scene(t: Theme, d: ProfileData, win: Win): string {
   let edges = ""
   let packets = ""
   for (const [i, e] of d.deploy.edges.entries()) {
+    if (!curveHits(e.curve, win)) continue
     const [x0, y0, a, b, c, dd, x1, y1] = e.curve as [
       number,
       number,
@@ -175,31 +246,50 @@ function scene(t: Theme, d: ProfileData): string {
     packets += `<path class="packet" style="--p:${packetPhase(i)}s" d="${path}" pathLength="100" fill="none" stroke="${t.tok[e.token]}" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 96"/>`
   }
   let out = panelDefs(t) + panel(t, 0, 0, WIDTH, DEPLOY_HEIGHT)
-  out += `<text x="${PAD}" y="30" fill="${t.muted}">${esc(d.deploy.caption[0])}</text>`
-  out += `<text x="${WIDTH - PAD}" y="30" text-anchor="end" fill="${t.muted}">${esc(d.deploy.caption[1])}</text>`
-  out += `<g class="fade" ${delay(0.2, 1.2)}>${edges}</g>`
+  const [cap0, cap1] = d.deploy.caption
+  if (hits(textBox(PAD, 30, cap0.length), win))
+    out += `<text x="${PAD}" y="30" fill="${t.muted}">${esc(cap0)}</text>`
+  if (hits(textBox(WIDTH - PAD, 30, cap1.length, true), win))
+    out += `<text x="${WIDTH - PAD}" y="30" text-anchor="end" fill="${t.muted}">${esc(cap1)}</text>`
+  if (edges) out += `<g class="fade" ${delay(0.2, 1.2)}>${edges}</g>`
   out += packets
-  out += d.deploy.nodes.map((nd, i) => node(t, nd, i)).join("")
+  out += d.deploy.nodes
+    .map((nd, i) => {
+      const x = px(nd.left)
+      const cy = py(nd.top)
+      const box = {
+        x0: x,
+        x1: x + (nd.width / 100) * mapW,
+        y0: cy - NODE_H / 2,
+        y1: cy + NODE_H / 2,
+      }
+      return hits(box, win) ? node(t, nd, i) : ""
+    })
+    .join("")
   return `<g class="rise" ${delay(0.1, 0.7)}>${out}</g>`
 }
 
 /**
  * One SVG per tile, each showing its window of the same scene (so stacked they equal the whole map and the
- * packets, which start together, travel across the joints).
+ * packets, which start together, travel across the joints). A tile carries only what reaches its window.
  */
 export function buildDeploy(t: Theme, d: ProfileData): [string, string][] {
-  const css = `.edge{stroke-dasharray:3 3;animation:flow 1.4s linear infinite}\n`
-  const body = scene(t, d)
   return deployTiles(d)
     .flat()
-    .map((tile) => [
-      tile.key,
-      svgDoc({
-        height: tile.h,
-        width: tile.w,
-        label: tile.label,
-        css,
-        body: `<g transform="translate(${-tile.x} ${-tile.y})">${body}</g>`,
-      }),
-    ])
+    .map((tile) => {
+      const body = `<g transform="translate(${-tile.x} ${-tile.y})">${scene(t, d, tile)}</g>`
+      return [
+        tile.key,
+        svgDoc({
+          height: tile.h,
+          width: tile.w,
+          label: tile.label,
+          base: usedCss(body),
+          css: body.includes('class="edge"')
+            ? `.edge{stroke-dasharray:3 3;animation:flow 1.4s linear infinite}\n`
+            : "",
+          body,
+        }),
+      ]
+    })
 }

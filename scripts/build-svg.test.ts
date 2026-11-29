@@ -170,7 +170,15 @@ describe("build-svg", () => {
     it("gives every tile a non-empty alt describing it", () => {
       expect(node("p1").label).toBe("BookingHost: nxdeploy.com/projects/bookinghost/")
       expect(node("p4").label).toBe("NoiseMon: noisemon.io")
-      for (const t of tiles) expect(t.label.length).toBeGreaterThan(5)
+      for (const t of tiles.filter((x) => x.node)) {
+        expect(t.label.length).toBeGreaterThan(2)
+        const [name, target] = t.label.split(": ")
+        expect(name, t.label).not.toBe(target)
+      }
+      for (const t of tiles.slice(1).filter((x) => !x.node)) {
+        expect(t.label).toBe("")
+        expect(readme).toContain(`alt="" width="${t.w}"`)
+      }
       expect(tiles[0]!.label).toContain("Deploy map: Nx_ routes to nxdeploy.com")
     })
 
@@ -191,7 +199,9 @@ describe("build-svg", () => {
       const root = parse(svg).documentElement
       expect(root.tagName).toBe("svg")
       expect(root.getAttribute("viewBox")).toMatch(isPill(name) ? /^0 0 \d+ \d+$/ : /^0 0 830 \d+$/)
-      expect(root.getAttribute("role")).toBe("img")
+      expect(root.getAttribute("role") ?? root.getAttribute("aria-hidden")).toBe(
+        root.getAttribute("aria-label") ? "img" : "true",
+      )
     })
 
     it("has no full-size opaque background rectangle", () => {
@@ -263,7 +273,7 @@ describe("build-svg", () => {
     const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8")
     const imgs = [...readme.matchAll(/<img\b[^>]*>/g)].map((m) => m[0])
     expect(imgs.length).toBeGreaterThan(20)
-    for (const img of imgs) expect(img).toMatch(/\salt="[^"]+"/)
+    for (const img of imgs) expect(img).toMatch(/\salt="[^"]*"/)
   })
 
   it("describes every index row from its own data, even when names repeat", () => {
@@ -324,21 +334,46 @@ describe("build-svg", () => {
   })
 
   describe("deploy motion", () => {
-    const deploy = files.get(`${TILES[0]![0]!.key}-dark.svg`)!
+    const all = TILES.flat().map((t) => files.get(`${t.key}-dark.svg`)!)
+    const packetRe = /<path class="packet" style="--p:(-?[\d.]+)s" d="([^"]+)" pathLength="100"/g
 
     it("sends one packet along every edge with the mockup's phases", () => {
-      const packets = [
-        ...deploy.matchAll(
-          /<path class="packet" style="--p:(-?[\d.]+)s" d="([^"]+)" pathLength="100"/g,
-        ),
-      ]
-      expect(packets.length).toBe(data.deploy.edges.length)
-      expect(packets.map((m) => Number(m[1]))).toEqual(
-        [0, -2.23, -1.86, -1.49, -1.12, -0.75, -0.38, -0.01].map((x) => x + 0),
+      const byPath = new Map<string, number>()
+      for (const svg of all) for (const m of svg.matchAll(packetRe)) byPath.set(m[2]!, Number(m[1]))
+      expect(byPath.size).toBe(data.deploy.edges.length)
+      expect([...byPath.values()].sort((a, b) => a - b)).toEqual(
+        [-2.23, -1.86, -1.49, -1.12, -0.75, -0.38, -0.01, 0].map((x) => x + 0),
       )
       expect(packetPhase(7)).toBe(-0.01)
-      const edges = [...deploy.matchAll(/<path class="edge" d="([^"]+)"/g)].map((m) => m[1])
-      expect(packets.map((m) => m[2])).toEqual(edges)
+    })
+
+    it("keeps the packet, with the same path and phase, in every tile its route crosses", () => {
+      for (const svg of all) {
+        const packets = [...svg.matchAll(packetRe)].map((m) => [m[1], m[2]])
+        const edges = [...svg.matchAll(/<path class="edge" d="([^"]+)"/g)].map((m) => m[1])
+        expect(packets.map((p) => p[1])).toEqual(edges)
+      }
+      // an edge that spans several tiles is animated in all of them
+      const tilesOf = new Map<string, number>()
+      for (const svg of all)
+        for (const m of svg.matchAll(packetRe)) tilesOf.set(m[2]!, (tilesOf.get(m[2]!) ?? 0) + 1)
+      expect(Math.max(...tilesOf.values())).toBeGreaterThan(2)
+      const phases = new Map<string, Set<string>>()
+      for (const svg of all)
+        for (const m of svg.matchAll(packetRe))
+          phases.set(m[2]!, (phases.get(m[2]!) ?? new Set()).add(m[1]!))
+      for (const s of phases.values()) expect(s.size).toBe(1)
+    })
+
+    it("keeps the whole map, both themes, within its size budget", () => {
+      const bytes = TILES.flat().reduce(
+        (sum, t) =>
+          sum +
+          Buffer.byteLength(files.get(`${t.key}-dark.svg`)!) +
+          Buffer.byteLength(files.get(`${t.key}-light.svg`)!),
+        0,
+      )
+      expect(bytes).toBeLessThanOrEqual(120 * 1024)
     })
   })
 
