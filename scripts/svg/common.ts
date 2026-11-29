@@ -17,9 +17,10 @@ export function esc(s: string): string {
     .replace(/"/g, "&quot;")
 }
 
-/** Rounds to one decimal, drops trailing zeros. */
-export function n(x: number): string {
-  return String(Math.round(x * 10) / 10)
+/** Rounds to `digits` decimals (default one), drops trailing zeros. */
+export function n(x: number, digits = 1): string {
+  const k = 10 ** digits
+  return String(Math.round(x * k) / k)
 }
 
 export function sec(x: number): string {
@@ -28,7 +29,7 @@ export function sec(x: number): string {
 
 /** Keyframes and utility classes shared by every section. Final state is always the element's natural state. */
 export const BASE_CSS = `
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes flow{to{stroke-dashoffset:-12}}
@@ -36,21 +37,26 @@ export const BASE_CSS = `
 @keyframes ring{0%{transform:scale(.7);opacity:.6}100%{transform:scale(2.4);opacity:0}}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
 @keyframes halo{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.2);opacity:0}}
-@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-.rise{animation:rise .6s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
-.fade{animation:fade .6s ease-out var(--d,0s) both}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes line{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes packet{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.rise{animation:rise var(--r,.6s) cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
+.fade{animation:fade var(--r,.6s) ease-out var(--d,0s) both}
+.line{transform-box:fill-box;transform-origin:0 50%;animation:line 1.1s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
+.reveal{animation:reveal 2.4s ease-out .3s both}
+.packet{animation:packet 2.6s ease-in-out var(--p,0s) infinite}
 .grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
 .pulse{animation:pulse 2.6s ease-in-out var(--p,0s) infinite}
 .blink{animation:blink 1.6s ease-in-out var(--p,0s) infinite}
 .ring{animation:ring 2.8s linear var(--p,0s) infinite}
 .halo{animation:halo 2.4s linear var(--p,0s) infinite}
-text{font-family:${MONO};font-size:10px;letter-spacing:.06em}
 .sans{font-family:${SANS};letter-spacing:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 `
 
-export function delay(s: number): string {
-  return `style="--d:${sec(s)}"`
+/** Inline custom properties read by `.rise`, `.fade` and `.line`: start delay and (optionally) duration. */
+export function delay(s: number, duration?: number): string {
+  return `style="--d:${sec(s)}${duration === undefined ? "" : `;--r:${sec(duration)}`}"`
 }
 
 export function svgDoc(opts: {
@@ -63,7 +69,7 @@ export function svgDoc(opts: {
   const { height, label, css, body, width = WIDTH } = opts
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(label)}">\n` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="${MONO}" font-size="10" letter-spacing=".06em" role="img" aria-label="${esc(label)}">\n` +
     `<title>${esc(label)}</title>\n<style>${BASE_CSS}${css}</style>\n${body}\n</svg>\n`
   )
 }

@@ -1,7 +1,7 @@
 import { n, svgDoc, WIDTH } from "./common.ts"
 import type { Theme } from "./theme.ts"
 
-export const HEADER_HEIGHT = 300
+export const HEADER_HEIGHT = 302
 
 /** Ported from the mockup's `contours()`: 2x4 braille dots per 8px cell, 190x38 cells, height field on 380x152 samples. */
 const COLS = 190
@@ -11,18 +11,60 @@ const SY = ROWS * 4
 const LEVELS = 20
 const PITCH_X = 2.4
 const PITCH_Y = 2
+/** Edge of a dot in px (a braille dot of the mockup's 8 px font is about 1.4 px): a square dash. */
+const DOT = 1.4
 /** The mockup's grid is 912px wide; the README column shows its centre. */
 const OFF_X = (COLS * 4.8 - WIDTH) / 2
 const OFF_Y = (ROWS * 8 - HEADER_HEIGHT) / 2
 
-/** Morph: FRAMES phases of the field, visited back and forth (ping-pong) with a linear crossfade. */
-const FRAMES = 5
-const AMPLITUDE = 1.1
-const CYCLE_S = 56
+/**
+ * Motion: FRAMES phases of the field, visited back and forth (ping-pong) and switched without crossfade.
+ * The mockup advances the phase by 0.11 per second (redrawn at ~8 fps); here every slot lasts SLOT_S
+ * and moves the phase by the same rate, so the contours drift at the mockup's speed.
+ */
+export const FRAMES = 16
+export const SLOT_S = 0.25
+export const PHASE_RATE = 0.11
+/** Dots whose mask x vignette visibility is below this are not worth their bytes. */
+const MIN_VISIBLE = 0.07
 
 export interface Dots {
   minor: [number, number][]
   major: [number, number][]
+}
+
+function lerpStops(stops: [number, number][], u: number): number {
+  for (let i = 1; i < stops.length; i++) {
+    const [u1, a1] = stops[i]!
+    const [u0, a0] = stops[i - 1]!
+    if (u <= u1) return a0 + ((a1 - a0) * (u - u0)) / (u1 - u0)
+  }
+  return stops[stops.length - 1]![1]
+}
+
+/** Combined opacity of the dot mask and the edge vignette at a point of the header (0..1). */
+export function visibility(px: number, py: number): number {
+  const dx = px / WIDTH - 0.5
+  const dy = py / HEADER_HEIGHT - 0.5
+  const mask = lerpStops(
+    [
+      [0, 0.55],
+      [0.3, 1],
+      [0.62, 0.75],
+      [1, 0],
+    ],
+    Math.hypot(dx, dy) * 2,
+  )
+  const vignette = lerpStops(
+    [
+      [0, 0],
+      [0.55, 0],
+      [0.82, 0.6],
+      [1, 1],
+    ],
+    Math.hypot(dx / 0.7, dy / 0.75),
+  )
+  return mask * (1 - vignette)
 }
 
 /** The mockup's height field at animation phase `p`, sampled as integer contour levels. */
@@ -83,32 +125,33 @@ export function contours(p: number): Dots {
       const px = x * PITCH_X + PITCH_X / 2 - OFF_X
       const py = y * PITCH_Y + PITCH_Y / 2 - OFF_Y
       if (px < 0 || px > WIDTH || py < 0 || py > HEADER_HEIGHT) continue
+      if (visibility(px, py) < MIN_VISIBLE) continue
       ;(Math.max(l, lr, ld) % 5 === 0 ? major : minor).push([x, y])
     }
   }
   return { minor, major }
 }
 
-/** Dots to one path: each horizontal run is a dashed line (`0 2.4` dashes with round caps draw the dots). */
+/**
+ * Dots to one path in grid units (one unit = one dot pitch). Every horizontal run of m dots is `h m` drawn
+ * with a dash pattern of one dot per unit; the group's `scale(PITCH_X PITCH_Y)` makes each dash a square dot.
+ */
 export function dotPath(dots: [number, number][]): string {
   const rows = new Map<number, number[]>()
   for (const [x, y] of dots) rows.set(y, [...(rows.get(y) ?? []), x])
   let d = ""
+  let cx = 0
+  let cy = 0
   for (const [y, xs] of [...rows].sort((a, b) => a[0] - b[0])) {
     let k = 0
-    let prevEnd = 0
-    let first = true
     while (k < xs.length) {
       let e = k
       while (e + 1 < xs.length && xs[e + 1]! === xs[e]! + 1) e++
-      const x0 = xs[k]! * PITCH_X + PITCH_X / 2 - OFF_X
-      const len = (e - k) * PITCH_X + 0.3
-      if (first) {
-        d += `M${n(x0)} ${n(y * PITCH_Y + PITCH_Y / 2 - OFF_Y)}`
-        first = false
-      } else d += `m${n(x0 - prevEnd)} 0`
-      d += `h${n(len)}`
-      prevEnd = x0 + len
+      const x0 = xs[k]!
+      d += d === "" ? `M${x0} ${y}` : `m${x0 - cx} ${y - cy}`
+      d += `h${e - k + 1}`
+      cx = x0 + (e - k + 1)
+      cy = y
       k = e + 1
     }
   }
@@ -155,28 +198,38 @@ function wordArt(t: Theme, word: string): string {
   return `<g aria-hidden="true" fill="${t.word}">${out}</g>`
 }
 
-/** Opacity keyframes for frame `k` when the sequence of slots is 0,1,..,F-1,..,1 (ping-pong). */
+/** Frame shown in slot `s` of the ping-pong sequence 0,1,..,F-1,..,1. */
+function frameAt(s: number): number {
+  const slots = 2 * (FRAMES - 1)
+  const m = s % slots
+  return m < FRAMES ? m : slots - m
+}
+
+/** Hard on/off keyframes (paired with `step-end`) for frame `k`. */
 function keyframes(k: number): string {
   const slots = 2 * (FRAMES - 1)
-  const at = (s: number) => (s % slots < FRAMES ? s % slots : slots - (s % slots))
   let out = `@keyframes f${k}{`
-  for (let s = 0; s <= slots; s++) {
-    out += `${n((s / slots) * 100)}%{opacity:${at(s) === k ? 1 : 0}}`
+  let prev = -1
+  for (let s = 0; s < slots; s++) {
+    const on = frameAt(s) === k ? 1 : 0
+    if (on !== prev) out += `${n((s / slots) * 100, 2)}%{opacity:${on}}`
+    prev = on
   }
-  return out + "}\n"
+  return out + `100%{opacity:${frameAt(0) === k ? 1 : 0}}}\n`
 }
 
 export function buildHeader(t: Theme): string {
   let css = ""
   let frames = ""
+  const cycle = 2 * (FRAMES - 1) * SLOT_S
   for (let k = 0; k < FRAMES; k++) {
-    const p = AMPLITUDE * (1 - (2 * k) / (FRAMES - 1))
-    const { minor, major } = contours(p)
+    const { minor, major } = contours(PHASE_RATE * SLOT_S * k)
     css += keyframes(k)
-    css += `.f${k}{animation:f${k} ${CYCLE_S}s linear infinite}\n`
     frames += `<g class="f${k}"${k === 0 ? "" : ` opacity="0"`}><path d="${dotPath(minor)}" stroke="${t.minor}"/><path d="${dotPath(major)}" stroke="${t.major}"/></g>`
   }
-  css += `.dots{fill:none;stroke-width:1.7;stroke-linecap:round;stroke-dasharray:0 ${PITCH_X}}\n`
+  css += `.dots g{animation-duration:${cycle}s;animation-iteration-count:infinite;animation-timing-function:step-end}\n`
+  for (let k = 0; k < FRAMES; k++) css += `.f${k}{animation-name:f${k}}\n`
+  css += `.dots{fill:none;stroke-width:${n(DOT / PITCH_Y, 3)};stroke-dasharray:${n(DOT / PITCH_X, 3)} ${n(1 - DOT / PITCH_X, 3)}}\n`
   const box = `x=".5" y=".5" width="${WIDTH - 1}" height="${HEADER_HEIGHT - 1}" rx="14"`
   const body =
     `<defs>` +
@@ -186,7 +239,7 @@ export function buildHeader(t: Theme): string {
     `<clipPath id="k"><rect ${box}/></clipPath></defs>` +
     `<g clip-path="url(#k)"><rect ${box} fill="${t.hdr}"/>` +
     wordArt(t, "Nx") +
-    `<g mask="url(#m)"><g class="dots">${frames}</g></g>` +
+    `<g mask="url(#m)"><g class="dots" transform="translate(${n(PITCH_X / 2 - DOT / 2 - OFF_X, 3)} ${n(PITCH_Y / 2 - OFF_Y, 3)}) scale(${PITCH_X} ${PITCH_Y})">${frames}</g></g>` +
     `<rect width="${WIDTH}" height="${HEADER_HEIGHT}" fill="url(#v)"/></g>` +
     `<rect ${box} fill="none" stroke="${t.border}"/>`
   return svgDoc({
