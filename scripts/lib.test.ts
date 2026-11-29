@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { buildUrl, normalizeSiteUrl, pngSize, shouldOverwrite, validateShot } from "./lib.ts"
+import {
+  DEFAULT_MOCKUP_URL,
+  normalizeMockupUrl,
+  pngSize,
+  SECTIONS,
+  shouldOverwrite,
+  unionClip,
+  validateShot,
+} from "./lib.ts"
 
 function png(width: number, height: number, size = 10_000): Buffer {
   const buf = Buffer.alloc(size)
@@ -9,15 +17,29 @@ function png(width: number, height: number, size = 10_000): Buffer {
   return buf
 }
 
-describe("urls", () => {
-  it("normalizes trailing slash and default", () => {
-    expect(normalizeSiteUrl("http://x.test")).toBe("http://x.test/")
-    expect(normalizeSiteUrl("http://x.test/")).toBe("http://x.test/")
-    expect(normalizeSiteUrl(undefined)).toBe("https://jakubkarwacki.github.io/")
-    expect(normalizeSiteUrl("  ")).toBe("https://jakubkarwacki.github.io/")
+describe("mockup url", () => {
+  it("defaults when empty", () => {
+    expect(normalizeMockupUrl(undefined)).toBe(DEFAULT_MOCKUP_URL)
+    expect(normalizeMockupUrl("  ")).toBe(DEFAULT_MOCKUP_URL)
   })
-  it("builds the embed URL", () => {
-    expect(buildUrl("http://x.test", "dark")).toBe("http://x.test/?embed=1&theme=dark&view=3d")
+  it("uses the override trimmed", () => {
+    expect(normalizeMockupUrl(" http://x.test/a.html ")).toBe("http://x.test/a.html")
+  })
+})
+
+describe("sections", () => {
+  it("has unique png files", () => {
+    const files = SECTIONS.map((s) => s.file)
+    expect(new Set(files).size).toBe(files.length)
+    expect(files.every((f) => f.endsWith(".png"))).toBe(true)
+  })
+})
+
+describe("unionClip", () => {
+  it("covers both boxes", () => {
+    const first = { x: 10, y: 20, width: 100, height: 11 }
+    const last = { x: 10, y: 300, width: 120, height: 50 }
+    expect(unionClip(first, last)).toEqual({ x: 10, y: 20, width: 120, height: 330 })
   })
 })
 
