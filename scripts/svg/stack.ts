@@ -1,4 +1,4 @@
-import { esc, MONO_ADV, n, delay, panel, svgDoc, WIDTH } from "./common.ts"
+import { esc, MONO_ADV, n, delay, panel, panelDefs, svgDoc, WIDTH } from "./common.ts"
 import { ensureContrast, type Theme } from "./theme.ts"
 import type { Chip, ProfileData } from "./types.ts"
 
@@ -19,7 +19,8 @@ function chip(t: Theme, c: Chip, x: number, y: number, i: number): string {
   const icon = c.paths.map((p) => `<path d="${p}"/>`).join("")
   return (
     `<g transform="translate(${n(x)} ${n(y)})"><g class="rise" ${delay(0.1 + i * 0.035)}>` +
-    `<rect x=".5" y=".5" width="${w - 1}" height="${CHIP_H - 1}" rx="9" fill="${color}" fill-opacity="${t.id === "dark" ? ".1" : ".09"}" stroke="${color}" stroke-opacity=".4"/>` +
+    `<rect x=".5" y=".5" width="${w - 1}" height="${CHIP_H - 1}" rx="9" fill="${t.panelTop}"/>` +
+    `<rect x=".5" y=".5" width="${w - 1}" height="${CHIP_H - 1}" rx="9" fill="${color}" fill-opacity=".08" stroke="${color}" stroke-opacity=".25"/>` +
     `<svg x="8" y="7" width="16" height="16" viewBox="${c.viewBox}" fill="${color}">${icon}</svg>` +
     `<text x="32" y="19.5" font-size="12" font-weight="500" letter-spacing="0" fill="${t.fg}" textLength="${n(textLen)}" lengthAdjust="spacingAndGlyphs">${esc(c.name)}</text>` +
     `</g></g>`
@@ -56,6 +57,6 @@ export function buildStack(t: Theme, d: ProfileData): string {
     height,
     label: `Stack. ${d.stack.map((g) => `${g.label}: ${g.chips.map((c) => c.name).join(", ")}`).join(". ")}`,
     css: "",
-    body: panel(t, 0, 0, WIDTH, height) + out,
+    body: panelDefs(t) + panel(t, 0, 0, WIDTH, height) + out,
   })
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 34" width="830" height="34" role="img" aria-label="04 Stack">
+<title>04 Stack</title>
+<style>
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes flow{to{stroke-dashoffset:-12}}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes ring{0%{transform:scale(.7);opacity:.6}100%{transform:scale(2.4);opacity:0}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes halo{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.2);opacity:0}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.rise{animation:rise .6s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
+.fade{animation:fade .6s ease-out var(--d,0s) both}
+.grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
+.pulse{animation:pulse 2.6s ease-in-out var(--p,0s) infinite}
+.blink{animation:blink 1.6s ease-in-out var(--p,0s) infinite}
+.ring{animation:ring 2.8s linear var(--p,0s) infinite}
+.halo{animation:halo 2.4s linear var(--p,0s) infinite}
+text{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;font-size:10px;letter-spacing:.06em}
+.sans{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;letter-spacing:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<g class="rise" style="--d:0s"><text x="0" y="22" font-size="11" letter-spacing=".08em" fill="#e5c07b" textLength="14.1" lengthAdjust="spacing">04</text><text x="27" y="22" font-size="11" letter-spacing=".08em" fill="#8E8E93" textLength="36.5" lengthAdjust="spacing">STACK</text><line x1="76.4" y1="17.5" x2="830" y2="17.5" stroke="#1C1C1E"/></g>
+</svg>

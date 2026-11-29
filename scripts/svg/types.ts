@@ -31,7 +31,31 @@ export interface DeployEdge {
   token: Token
 }
 
+export interface LinkPill {
+  id: string
+  label: string
+  value: string
+  href: string
+}
+
+export interface IndexRow {
+  n: string
+  name: string
+  href: string
+  desc: string
+  stack: string
+}
+
+export interface IndexGroup {
+  group: string
+  token: Token
+  rows: IndexRow[]
+}
+
 export interface ProfileData {
+  links: LinkPill[]
+  award: Omit<LinkPill, "id">
+  index: IndexGroup[]
   start: string
   end: string
   days: number[]

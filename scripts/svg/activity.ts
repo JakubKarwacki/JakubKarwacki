@@ -1,4 +1,4 @@
-import { esc, n, delay, panel, sec, svgDoc, WIDTH } from "./common.ts"
+import { esc, n, delay, panel, panelDefs, sec, svgDoc, WIDTH } from "./common.ts"
 import type { Theme } from "./theme.ts"
 import type { ProfileData } from "./types.ts"
 
@@ -61,7 +61,7 @@ function heatmap(t: Theme, d: ProfileData, h: number): string {
       const count = d.days[i]
       if (count === undefined) continue
       const cls = i === lastIndex ? ` class="blink" style="--p:${sec(1.8)}"` : ""
-      col += `<rect${cls} x="${n(gx + w * pitch)}" y="${n(gy + r * pitch)}" width="${n(cell)}" height="${n(cell)}" rx="2.5" fill="${t.ramp[level(count)]}"/>`
+      col += `<rect${cls} x="${n(gx + w * pitch)}" y="${n(gy + r * pitch)}" width="${n(cell)}" height="${n(cell)}" rx="3" fill="${t.ramp[level(count)]}"/>`
     }
     out += `<g class="fade" ${delay(0.05 + w * 0.03)}>${col}</g>`
   }
@@ -76,7 +76,7 @@ function heatmap(t: Theme, d: ProfileData, h: number): string {
   const legendEnd = WIDTH - PAD
   out += `<text x="${legendEnd - 5 * 14 - 34}" y="${ly}" text-anchor="end" fill="${t.muted}">LESS</text>`
   t.ramp.forEach((c, k) => {
-    out += `<rect x="${legendEnd - 34 - (5 - k) * 14 + 4}" y="${ly - 9}" width="10" height="10" rx="2.5" fill="${c}"/>`
+    out += `<rect x="${legendEnd - 34 - (5 - k) * 14 + 4}" y="${ly - 9}" width="10" height="10" rx="3" fill="${c}"/>`
   })
   out += `<text x="${legendEnd}" y="${ly}" text-anchor="end" fill="${t.muted}">MORE</text>`
   return `<g class="rise" ${delay(0)}>${out}</g>`
@@ -108,15 +108,15 @@ function cumulative(
   const badgeY = top + ch * 0.26
   let out = panel(t, x0, y0, w, h)
   out += `<text x="${x0 + PAD}" y="${y0 + 30}" fill="${t.muted}">CUMULATIVE · 12 MO</text>`
-  out += `<text x="${x0 + w - PAD}" y="${y0 + 30}" text-anchor="end" fill="${t.muted}">NOV 26, 2026</text>`
-  out += `<line x1="${n(px(d.cumulative.markerX))}" y1="${top}" x2="${n(px(d.cumulative.markerX))}" y2="${top + ch}" stroke="${t.border}" stroke-dasharray="3 3"/>`
+  out += `<text x="${x0 + w - PAD}" y="${y0 + 30}" text-anchor="end" fill="${t.muted}">${longDate(d.end)}</text>`
+  out += `<line x1="${n(px(d.cumulative.markerX))}" y1="${top}" x2="${n(px(d.cumulative.markerX))}" y2="${top + ch}" stroke="${t.line2}" stroke-dasharray="3 3"/>`
   out += `<line x1="${cx0}" y1="${top + ch}" x2="${cx0 + cw}" y2="${top + ch}" stroke="${t.faint}"/>`
   out += `<defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.tok.blue}" stop-opacity=".22"/><stop offset="1" stop-color="${t.tok.blue}" stop-opacity="0"/></linearGradient></defs>`
   out += `<path class="fade" style="--d:1.6s" d="${area}" fill="url(#a)"/>`
   out += `<path class="draw" pathLength="1" d="${line}" fill="none" stroke="${t.fg}" stroke-width="1.5" stroke-linejoin="round"/>`
   out += `<g class="fade" style="--d:2.4s"><circle class="ring" style="--p:2.4s;transform-origin:${n(ex)}px ${n(ey)}px" cx="${n(ex)}" cy="${n(ey)}" r="7" fill="none" stroke="${t.fg}"/>`
-  out += `<circle cx="${n(ex)}" cy="${n(ey)}" r="4" fill="${t.bg}" stroke="${t.fg}" stroke-width="2"/>`
-  out += `<rect x="${n(badgeX)}" y="${n(badgeY)}" width="${badgeW}" height="18" rx="3" fill="${t.fg}"/><text x="${n(badgeX + badgeW / 2)}" y="${n(badgeY + 12.5)}" text-anchor="middle" font-size="11" letter-spacing="0" fill="${t.bg}">${esc(d.cumulative.endLabel)}</text></g>`
+  out += `<circle cx="${n(ex)}" cy="${n(ey)}" r="4" fill="${t.ink}" stroke="${t.fg}" stroke-width="2"/>`
+  out += `<rect x="${n(badgeX)}" y="${n(badgeY)}" width="${badgeW}" height="18" rx="3" fill="${t.fg}"/><text x="${n(badgeX + badgeW / 2)}" y="${n(badgeY + 12.5)}" text-anchor="middle" font-size="11" letter-spacing="0" fill="${t.ink}">${esc(d.cumulative.endLabel)}</text></g>`
   out += `<text class="sans" x="${x0 + PAD}" y="${y0 + h - 18}" font-size="13" fill="${t.fg}">Busiest day ${d.stats.peak} · longest streak ${d.stats.streakDays} days</text>`
   return `<g class="rise" ${delay(0.1)}>${out}</g>`
 }
@@ -131,17 +131,17 @@ function bars(t: Theme, d: ProfileData, x0: number, y0: number, w: number, h: nu
   const bw = (cw - gap * (last30.length - 1)) / last30.length
   let out = panel(t, x0, y0, w, h)
   out += `<text x="${x0 + PAD}" y="${y0 + 30}" fill="${t.muted}">LAST 30 DAYS</text>`
-  out += `<text x="${x0 + w - PAD}" y="${y0 + 30}" text-anchor="end" fill="${t.muted}">NOV 26, 2026</text>`
+  out += `<text x="${x0 + w - PAD}" y="${y0 + 30}" text-anchor="end" fill="${t.muted}">${longDate(d.end)}</text>`
   last30.forEach((count, i) => {
     const bh = Math.max(2, Math.round((count / d.stats.peak) * 100)) * (ch / 100)
-    const fill = count >= 205 ? t.fg : count >= 65 ? t.muted : t.border
+    const fill = count >= 205 ? t.fg : count >= 65 ? t.subtle : t.line3
     const extra =
       i === last30.length - 1
         ? `;animation:grow .8s cubic-bezier(.2,.7,.2,1) ${sec(0.4 + i * 0.025)} both,blink 1.6s ease-in-out 1.8s infinite`
         : ""
     out += `<rect class="grow" style="--d:${sec(0.3 + i * 0.025)}${extra}" x="${n(cx0 + i * (bw + gap))}" y="${n(top + ch - bh)}" width="${n(bw)}" height="${n(bh)}" fill="${fill}"/>`
   })
-  out += `<line x1="${cx0}" y1="${top + ch}" x2="${cx0 + cw}" y2="${top + ch}" stroke="${t.border}"/>`
+  out += `<line x1="${cx0}" y1="${top + ch}" x2="${cx0 + cw}" y2="${top + ch}" stroke="${t.line2}"/>`
   out += `<text class="sans" x="${x0 + PAD}" y="${y0 + h - 18}" font-size="13" fill="${t.fg}">Peak ${d.stats.peak} · ${d.stats.peakLabel}</text>`
   return `<g class="rise" ${delay(0.2)}>${out}</g>`
 }
@@ -154,6 +154,7 @@ export function buildActivity(t: Theme, d: ProfileData): string {
   const y2 = h1 + gap
   const css = `.draw{stroke-dasharray:1;animation:draw 2.4s ease-out .3s both}\n`
   const body = [
+    panelDefs(t),
     heatmap(t, d, h1),
     cumulative(t, d, 0, y2, w2, h2),
     bars(t, d, w2 + gap, y2, w2, h2),

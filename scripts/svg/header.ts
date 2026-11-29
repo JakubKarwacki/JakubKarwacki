@@ -1,235 +1,197 @@
-import { n, delay, svgDoc, WIDTH } from "./common.ts"
+import { n, svgDoc, WIDTH } from "./common.ts"
 import type { Theme } from "./theme.ts"
 
-export const HEADER_HEIGHT = 250
+export const HEADER_HEIGHT = 300
 
-const COLS = 166
-const ROWS = 50
+/** Ported from the mockup's `contours()`: 2x4 braille dots per 8px cell, 190x38 cells, height field on 380x152 samples. */
+const COLS = 190
+const ROWS = 38
+const SX = COLS * 2
+const SY = ROWS * 4
 const LEVELS = 20
-/** Domain of the height field, as in the mockup (SX * SXS by SY * SYS). */
-const DX = (380 * 0.3) / 34
-const DY = (152 * 0.25) / 34
+const PITCH_X = 2.4
+const PITCH_Y = 2
+/** The mockup's grid is 912px wide; the README column shows its centre. */
+const OFF_X = (COLS * 4.8 - WIDTH) / 2
+const OFF_Y = (ROWS * 8 - HEADER_HEIGHT) / 2
 
-/** Height field from the mockup at phase 0, scaled so that integer values are contour levels. */
-function field(x: number, y: number): number {
-  const { sin, cos, exp } = Math
-  let s = 0.42
-  s += 0.11 * sin(x * 2.3) * cos(y * 3.4)
-  s += 0.07 * sin(x * 3.0) * cos(y * 3.0)
-  s += 0.07 * cos(x * 3.0) * sin(y * 3.0)
-  s += 0.03 * sin(x * 6.1) * cos(y * 4.7)
-  s += -0.03 * cos(x * 6.1) * sin(y * 4.7)
-  const bumps: [number, number, number, number][] = [
-    [0.6, 0.5, 0.34, 4.5],
-    [1.55, 1.0, 0.26, 5],
-    [2.35, 0.4, 0.3, 4],
+/** Morph: FRAMES phases of the field, visited back and forth (ping-pong) with a linear crossfade. */
+const FRAMES = 5
+const AMPLITUDE = 1.1
+const CYCLE_S = 56
+
+export interface Dots {
+  minor: [number, number][]
+  major: [number, number][]
+}
+
+/** The mockup's height field at animation phase `p`, sampled as integer contour levels. */
+export function contours(p: number): Dots {
+  const { sin, cos, exp, floor } = Math
+  const SXS = 0.3 / 34
+  const SYS = 0.25 / 34
+  const axis = (len: number, step: number, fn: (v: number) => number) => {
+    const a = new Float64Array(len)
+    for (let i = 0; i < len; i++) a[i] = fn(i * step)
+    return a
+  }
+  const W = SX + 1
+  const H = SY + 1
+  const BUMPS: [number, number, number, number][] = [
+    [0.6 + 0.05 * sin(p), 0.5, 0.34, 4.5],
+    [1.55, 1.0 + 0.05 * cos(p), 0.26, 5],
+    [2.35 - 0.05 * sin(p * 0.8), 0.4, 0.3, 4],
     [3.0, 0.95, 0.24, 5.5],
     [1.1, 1.05, -0.18, 6],
     [2.7, 0.12, -0.16, 6],
   ]
-  for (const [cx, cy, h, w] of bumps) s += h * exp(-((x - cx) ** 2) * w) * exp(-((y - cy) ** 2) * w)
-  return s * LEVELS
+  const terms: [number, Float64Array, Float64Array][] = [
+    [0.11, axis(W, SXS, (x) => sin(x * 2.3 + p)), axis(H, SYS, (y) => cos(y * 3.4 - p * 0.7))],
+    [0.07, axis(W, SXS, (x) => sin(x * 3.0 - p * 0.5)), axis(H, SYS, (y) => cos(y * 3.0))],
+    [0.07, axis(W, SXS, (x) => cos(x * 3.0 - p * 0.5)), axis(H, SYS, (y) => sin(y * 3.0))],
+    [0.03, axis(W, SXS, (x) => sin(x * 6.1 + p * 0.8)), axis(H, SYS, (y) => cos(y * 4.7))],
+    [-0.03, axis(W, SXS, (x) => cos(x * 6.1 + p * 0.8)), axis(H, SYS, (y) => sin(y * 4.7))],
+    ...BUMPS.map(
+      ([cx, cy, h, w]) =>
+        [
+          h,
+          axis(W, SXS, (x) => exp(-(x - cx) * (x - cx) * w)),
+          axis(H, SYS, (y) => exp(-(y - cy) * (y - cy) * w)),
+        ] as [number, Float64Array, Float64Array],
+    ),
+  ]
+  const K = terms.length
+  const Z = new Float32Array(W * H)
+  const yv = new Float64Array(K)
+  for (let y = 0; y < H; y++) {
+    for (let k = 0; k < K; k++) yv[k] = terms[k]![0] * terms[k]![2][y]!
+    for (let x = 0; x < W; x++) {
+      let s = 0.42
+      for (let k = 0; k < K; k++) s += terms[k]![1][x]! * yv[k]!
+      Z[y * W + x] = s * LEVELS
+    }
+  }
+  const minor: [number, number][] = []
+  const major: [number, number][] = []
+  for (let y = 0; y < SY; y++) {
+    for (let x = 0; x < SX; x++) {
+      const i = y * W + x
+      const l = floor(Z[i]!)
+      const lr = floor(Z[i + 1]!)
+      const ld = floor(Z[i + W]!)
+      if (l === lr && l === ld) continue
+      const px = x * PITCH_X + PITCH_X / 2 - OFF_X
+      const py = y * PITCH_Y + PITCH_Y / 2 - OFF_Y
+      if (px < 0 || px > WIDTH || py < 0 || py > HEADER_HEIGHT) continue
+      ;(Math.max(l, lr, ld) % 5 === 0 ? major : minor).push([x, y])
+    }
+  }
+  return { minor, major }
 }
 
-type Pt = [number, number]
-
-/** Marching squares for one level; returns polylines (edges are chained by their grid-edge id). */
-export function contourLines(z: Float64Array, level: number, cw: number, ch: number): Pt[][] {
-  const W = COLS + 1
-  const at = (i: number, j: number) => z[j * W + i]!
-  // grid edge ids: horizontal edge (i,j)-(i+1,j) => 2*(j*W+i), vertical (i,j)-(i,j+1) => 2*(j*W+i)+1
-  const pos = new Map<number, Pt>()
-  const edgePoint = (id: number, i: number, j: number, vertical: boolean): number => {
-    if (!pos.has(id)) {
-      const a = at(i, j)
-      const b = vertical ? at(i, j + 1) : at(i + 1, j)
-      const t = (level - a) / (b - a)
-      pos.set(id, vertical ? [i * cw, (j + t) * ch] : [(i + t) * cw, j * ch])
+/** Dots to one path: each horizontal run is a dashed line (`0 2.4` dashes with round caps draw the dots). */
+export function dotPath(dots: [number, number][]): string {
+  const rows = new Map<number, number[]>()
+  for (const [x, y] of dots) rows.set(y, [...(rows.get(y) ?? []), x])
+  let d = ""
+  for (const [y, xs] of [...rows].sort((a, b) => a[0] - b[0])) {
+    let k = 0
+    let prevEnd = 0
+    let first = true
+    while (k < xs.length) {
+      let e = k
+      while (e + 1 < xs.length && xs[e + 1]! === xs[e]! + 1) e++
+      const x0 = xs[k]! * PITCH_X + PITCH_X / 2 - OFF_X
+      const len = (e - k) * PITCH_X + 0.3
+      if (first) {
+        d += `M${n(x0)} ${n(y * PITCH_Y + PITCH_Y / 2 - OFF_Y)}`
+        first = false
+      } else d += `m${n(x0 - prevEnd)} 0`
+      d += `h${n(len)}`
+      prevEnd = x0 + len
+      k = e + 1
     }
-    return id
-  }
-  const adj = new Map<number, number[]>()
-  const link = (a: number, b: number) => {
-    adj.set(a, [...(adj.get(a) ?? []), b])
-    adj.set(b, [...(adj.get(b) ?? []), a])
-  }
-  for (let j = 0; j < ROWS; j++) {
-    for (let i = 0; i < COLS; i++) {
-      const tl = at(i, j) >= level
-      const tr = at(i + 1, j) >= level
-      const br = at(i + 1, j + 1) >= level
-      const bl = at(i, j + 1) >= level
-      const code = (tl ? 8 : 0) | (tr ? 4 : 0) | (br ? 2 : 0) | (bl ? 1 : 0)
-      if (code === 0 || code === 15) continue
-      const top = () => edgePoint(2 * (j * W + i), i, j, false)
-      const bottom = () => edgePoint(2 * ((j + 1) * W + i), i, j + 1, false)
-      const left = () => edgePoint(2 * (j * W + i) + 1, i, j, true)
-      const right = () => edgePoint(2 * (j * W + i + 1) + 1, i + 1, j, true)
-      switch (code) {
-        case 1:
-        case 14:
-          link(left(), bottom())
-          break
-        case 2:
-        case 13:
-          link(bottom(), right())
-          break
-        case 3:
-        case 12:
-          link(left(), right())
-          break
-        case 4:
-        case 11:
-          link(top(), right())
-          break
-        case 6:
-        case 9:
-          link(top(), bottom())
-          break
-        case 7:
-        case 8:
-          link(left(), top())
-          break
-        case 5:
-          link(left(), top())
-          link(bottom(), right())
-          break
-        case 10:
-          link(top(), right())
-          link(left(), bottom())
-          break
-      }
-    }
-  }
-  const seen = new Set<number>()
-  const lines: Pt[][] = []
-  const walk = (start: number) => {
-    const ids = [start]
-    seen.add(start)
-    let cur = start
-    for (;;) {
-      const next = (adj.get(cur) ?? []).find((x) => !seen.has(x))
-      if (next === undefined) break
-      seen.add(next)
-      ids.push(next)
-      cur = next
-    }
-    return ids
-  }
-  // open lines first (nodes with a single neighbour), then closed loops
-  const keys = [...adj.keys()]
-  for (const k of keys)
-    if (!seen.has(k) && adj.get(k)!.length === 1) lines.push(walk(k).map((id) => pos.get(id)!))
-  for (const k of keys) {
-    if (seen.has(k)) continue
-    const l = walk(k).map((id) => pos.get(id)!)
-    l.push(l[0]!)
-    lines.push(l)
-  }
-  return lines
-}
-
-/** Polyline to a smoothed quadratic path through segment midpoints. */
-export function smoothPath(line: Pt[]): string {
-  if (line.length < 3)
-    return line.length < 2
-      ? ""
-      : `M${n(line[0]![0])} ${n(line[0]![1])}L${n(line[1]![0])} ${n(line[1]![1])}`
-  let d = `M${n(line[0]![0])} ${n(line[0]![1])}`
-  for (let k = 1; k < line.length - 1; k++) {
-    const p = line[k]!
-    const q = line[k + 1]!
-    const last = k === line.length - 2
-    d += `Q${n(p[0])} ${n(p[1])} ${n(last ? q[0] : (p[0] + q[0]) / 2)} ${n(last ? q[1] : (p[1] + q[1]) / 2)}`
   }
   return d
 }
 
-// 5x7 bitmaps for "N" and "x" from the mockup's word art
+// 5x7 bitmaps for "N" and "x" from the mockup's wordArt
 const GLYPHS: Record<string, string> = {
   N: "10001110011010110011100011000110001",
   x: "00000000001000101010001000101010001",
 }
 
-function wordmark(t: Theme, word: string): string {
-  const cell = 16
-  const glyphW = 5 * cell
-  const total = word.length * glyphW + (word.length - 1) * cell
-  const x0 = (WIDTH - total) / 2
-  const y0 = (HEADER_HEIGHT - 7 * cell) / 2
-  const dots: string[] = []
-  word.split("").forEach((ch, gi) => {
-    const bits = GLYPHS[ch]!
-    const accent = gi === word.length - 1 ? t.tok.blue : t.fg
-    const ox = x0 + gi * (glyphW + cell)
-    let g = ""
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 5; c++) {
-        if (bits[r * 5 + c] !== "1") continue
-        const cx = ox + c * cell
-        const cy = y0 + r * cell
-        const wave = 0.15 + (gi * 5 + c + r) * 0.05
-        g += `<g class="px" style="--d:${n(wave)}s;--p:${n(wave * 2 + 1)}s">`
-        for (const [dx, dy] of [
-          [4, 4],
-          [12, 4],
-          [4, 12],
-          [12, 12],
-        ] as const)
-          g += `<circle cx="${n(cx + dx)}" cy="${n(cy + dy)}" r="3.4"/>`
-        g += "</g>"
-      }
+/** The mockup's wordArt: every glyph pixel is a 5x3 block of the letter itself in the faintest surface tone. */
+function wordArt(t: Theme, word: string): string {
+  const pw = 5
+  const ph = 3
+  const cw = 6
+  const lh = 10
+  const cols = word.length * 6 - 1
+  const x0 = (WIDTH - cols * pw * cw) / 2
+  const y0 = (HEADER_HEIGHT - 7 * ph * lh) / 2
+  let out = ""
+  for (let r = 0; r < 7; r++) {
+    for (let k = 0; k < ph; k++) {
+      const y = y0 + (r * ph + k) * lh + 8
+      word.split("").forEach((ch, gi) => {
+        const bits = GLYPHS[ch]!
+        let c = 0
+        while (c < 5) {
+          if (bits[r * 5 + c] !== "1") {
+            c++
+            continue
+          }
+          let e = c
+          while (e + 1 < 5 && bits[r * 5 + e + 1] === "1") e++
+          const cnt = (e - c + 1) * pw
+          const x = x0 + (gi * 6 + c) * pw * cw
+          out += `<text x="${n(x)}" y="${n(y)}" textLength="${cnt * cw}" lengthAdjust="spacing" letter-spacing="0">${ch.repeat(cnt)}</text>`
+          c = e + 1
+        }
+      })
     }
-    dots.push(`<g fill="${accent}">${g}</g>`)
-  })
-  return `<g aria-hidden="true">${dots.join("")}</g>`
+  }
+  return `<g aria-hidden="true" fill="${t.word}">${out}</g>`
+}
+
+/** Opacity keyframes for frame `k` when the sequence of slots is 0,1,..,F-1,..,1 (ping-pong). */
+function keyframes(k: number): string {
+  const slots = 2 * (FRAMES - 1)
+  const at = (s: number) => (s % slots < FRAMES ? s % slots : slots - (s % slots))
+  let out = `@keyframes f${k}{`
+  for (let s = 0; s <= slots; s++) {
+    out += `${n((s / slots) * 100)}%{opacity:${at(s) === k ? 1 : 0}}`
+  }
+  return out + "}\n"
 }
 
 export function buildHeader(t: Theme): string {
-  const cw = WIDTH / COLS
-  const ch = HEADER_HEIGHT / ROWS
-  const W = COLS + 1
-  const z = new Float64Array(W * (ROWS + 1))
-  let lo = Infinity
-  let hi = -Infinity
-  for (let j = 0; j <= ROWS; j++) {
-    for (let i = 0; i <= COLS; i++) {
-      const v = field((i / COLS) * DX, (j / ROWS) * DY)
-      z[j * W + i] = v
-      lo = Math.min(lo, v)
-      hi = Math.max(hi, v)
-    }
+  let css = ""
+  let frames = ""
+  for (let k = 0; k < FRAMES; k++) {
+    const p = AMPLITUDE * (1 - (2 * k) / (FRAMES - 1))
+    const { minor, major } = contours(p)
+    css += keyframes(k)
+    css += `.f${k}{animation:f${k} ${CYCLE_S}s linear infinite}\n`
+    frames += `<g class="f${k}"${k === 0 ? "" : ` opacity="0"`}><path d="${dotPath(minor)}" stroke="${t.minor}"/><path d="${dotPath(major)}" stroke="${t.major}"/></g>`
   }
-  let minor = ""
-  let major = ""
-  for (let level = Math.floor(lo) + 1; level <= Math.floor(hi); level++) {
-    const d = contourLines(z, level, cw, ch).map(smoothPath).join("")
-    if (level % 5 === 0) major += d
-    else minor += d
-  }
-  const css = `
-@keyframes drift{from{transform:translate(-7px,-3px)}to{transform:translate(7px,3px)}}
-@keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
-@keyframes shimmer{0%,100%{opacity:.78}50%{opacity:1}}
-.drift{animation:drift 18s ease-in-out infinite alternate}
-.minor{animation:breathe 7s ease-in-out infinite}
-.major{stroke-dasharray:6 6;animation:flow 3s linear infinite}
-.px{animation:fade .5s ease-out var(--d) both,shimmer 3.6s ease-in-out var(--p) infinite}
-`
-  const body = `<defs>
-<radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff"/><stop offset=".62" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${WIDTH}" height="${HEADER_HEIGHT}"><rect width="${WIDTH}" height="${HEADER_HEIGHT}" fill="url(#g)"/></mask>
-</defs>
-<g mask="url(#m)" class="fade" ${delay(0)}>
-<g class="drift" fill="none" stroke-linejoin="round" stroke-linecap="round">
-<path class="minor" d="${minor}" stroke="${t.minor}" stroke-width=".8"/>
-<path class="major" d="${major}" stroke="${t.major}" stroke-width="1"/>
-</g>
-</g>
-${wordmark(t, "Nx")}`
+  css += `.dots{fill:none;stroke-width:1.7;stroke-linecap:round;stroke-dasharray:0 ${PITCH_X}}\n`
+  const box = `x=".5" y=".5" width="${WIDTH - 1}" height="${HEADER_HEIGHT - 1}" rx="14"`
+  const body =
+    `<defs>` +
+    `<radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff"/><stop offset=".62" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
+    `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${WIDTH}" height="${HEADER_HEIGHT}"><rect width="${WIDTH}" height="${HEADER_HEIGHT}" fill="url(#g)"/></mask>` +
+    `<radialGradient id="v" cx=".5" cy=".5" r="1" gradientTransform="translate(.5 .5) scale(.7 .75) translate(-.5 -.5)"><stop offset=".55" stop-color="${t.hdr}" stop-opacity="0"/><stop offset=".82" stop-color="${t.hdr}" stop-opacity=".6"/><stop offset="1" stop-color="${t.hdr}"/></radialGradient>` +
+    `<clipPath id="k"><rect ${box}/></clipPath></defs>` +
+    `<g clip-path="url(#k)"><rect ${box} fill="${t.hdr}"/>` +
+    wordArt(t, "Nx") +
+    `<g mask="url(#m)"><g class="dots">${frames}</g></g>` +
+    `<rect width="${WIDTH}" height="${HEADER_HEIGHT}" fill="url(#v)"/></g>` +
+    `<rect ${box} fill="none" stroke="${t.border}"/>`
   return svgDoc({
     height: HEADER_HEIGHT,
-    label: "Header: animated topographic contour map with a halftone Nx mark",
+    label: "Header: animated topographic contour map made of dots, with a faint Nx mark",
     css,
     body,
   })
