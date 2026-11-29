@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 301 36" width="301" height="36" role="img" aria-label="Mail: awdykowicz.jakub@gmail.com">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 36" width="272" height="36" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" letter-spacing=".06em" role="img" aria-label="Mail: awdykowicz.jakub@gmail.com">
 <title>Mail: awdykowicz.jakub@gmail.com</title>
 <style>
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes flow{to{stroke-dashoffset:-12}}
@@ -10,18 +10,22 @@
 @keyframes ring{0%{transform:scale(.7);opacity:.6}100%{transform:scale(2.4);opacity:0}}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
 @keyframes halo{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.2);opacity:0}}
-@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-.rise{animation:rise .6s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
-.fade{animation:fade .6s ease-out var(--d,0s) both}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes line{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes packet{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.rise{animation:rise var(--r,.6s) cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
+.fade{animation:fade var(--r,.6s) ease-out var(--d,0s) both}
+.line{transform-box:fill-box;transform-origin:0 50%;animation:line 1.1s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
+.reveal{animation:reveal 2.4s ease-out .3s both}
+.packet{animation:packet 2.6s ease-in-out var(--p,0s) infinite}
 .grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
 .pulse{animation:pulse 2.6s ease-in-out var(--p,0s) infinite}
 .blink{animation:blink 1.6s ease-in-out var(--p,0s) infinite}
 .ring{animation:ring 2.8s linear var(--p,0s) infinite}
 .halo{animation:halo 2.4s linear var(--p,0s) infinite}
-text{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;font-size:10px;letter-spacing:.06em}
 .sans{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;letter-spacing:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 .pl{font-family:Verdana, Geneva, 'DejaVu Sans', sans-serif;font-size:10px;font-weight:700;letter-spacing:0}
 </style>
-<defs><clipPath id="c"><rect x="2" y="4" width="297" height="28" rx="8"/></clipPath></defs><g class="rise" style="--d:0.35s"><g clip-path="url(#c)"><rect x="2" y="4" width="53" height="28" fill="#eaeef2"/><text class="pl" x="12" y="21.5" fill="#1f2328" textLength="32.1" lengthAdjust="spacing">MAIL</text><rect x="55" y="4" width="244" height="28" fill="#1f2328"/><text class="pl" x="65" y="21.5" fill="#ffffff" textLength="223.8" lengthAdjust="spacing">AWDYKOWICZ.JAKUB@GMAIL.COM</text></g></g>
+<defs><clipPath id="c"><rect x="2" y="4" width="268" height="28" rx="8"/></clipPath></defs><g class="rise" style="--d:0.35s"><g clip-path="url(#c)"><rect x="2" y="4" width="49" height="28" fill="#eaeef2"/><text class="pl" x="12" y="21.5" fill="#1f2328" textLength="28.8" lengthAdjust="spacing">MAIL</text><rect x="51" y="4" width="219" height="28" fill="#1f2328"/><text class="pl" x="61" y="21.5" fill="#ffffff" textLength="198" lengthAdjust="spacing">AWDYKOWICZ.JAKUB@GMAIL.COM</text></g></g>
 </svg>

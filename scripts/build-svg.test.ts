@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest"
 import { readFileSync } from "node:fs"
 import { buildAll, loadProfile } from "./build-svg.ts"
 import { buildReadme } from "./readme.ts"
+import { packetPhase } from "./svg/deploy.ts"
+import { FRAMES, PHASE_RATE, SLOT_S } from "./svg/header.ts"
+import { sansWidth, wrap } from "./svg/index.ts"
 import { contrast, DARK, ensureContrast, LIGHT } from "./svg/theme.ts"
 
 const files = buildAll()
@@ -21,6 +24,9 @@ const SECTIONS = [
   ...data.index.flatMap((g) => g.rows.map((r) => `index-r${r.n}`)),
 ]
 const isPill = (name: string) => name.startsWith("pill-")
+/** The header carries FRAMES dot layers; every other file stays small. */
+const budgetKB = (name: string) => (name.startsWith("header-") ? 450 : 250)
+const cssOf = (svg: string) => svg.match(/<style>([\s\S]*?)<\/style>/)![1]!
 
 function parse(svg: string): Document {
   const errors: string[] = []
@@ -131,19 +137,130 @@ describe("build-svg", () => {
       expect(svg).not.toMatch(/<svg[^>]*\sstyle="[^"]*background/)
     })
 
-    it("stays under 250 KB", () => {
-      expect(Buffer.byteLength(svg)).toBeLessThanOrEqual(250 * 1024)
+    it("stays within its size budget", () => {
+      expect(Buffer.byteLength(svg)).toBeLessThanOrEqual(budgetKB(name) * 1024)
     })
 
-    it("animates and honours prefers-reduced-motion", () => {
-      expect(svg).toContain("@keyframes")
-      expect(svg).toContain("@media (prefers-reduced-motion:reduce)")
+    it("animates only with defined keyframes and switches motion off for prefers-reduced-motion", () => {
+      const css = cssOf(svg)
+      const defined = new Set([...css.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]!))
+      expect(defined.size).toBeGreaterThan(0)
+      const used = [
+        ...css.matchAll(/animation(?:-name)?:\s*([\w-]+)/g),
+        ...svg.matchAll(/style="[^"]*animation:\s*([\w-]+)/g),
+      ].map((m) => m[1]!)
+      for (const u of used.filter((x) => x !== "none"))
+        expect(defined.has(u), `${name}: ${u}`).toBe(true)
+      expect(css).toMatch(
+        /@media \(prefers-reduced-motion:reduce\)\{\*\{animation:none!important\}\}/,
+      )
     })
 
-    it("does not load external resources", () => {
+    it("does not load or reference external resources", () => {
       expect(svg).not.toMatch(/https?:\/\/(?!www\.w3\.org)/)
-      expect(svg).not.toMatch(/@import|<image|<script|<foreignObject/)
+      expect(svg).not.toMatch(/@import|@font-face|<image|<script|<foreignObject|data:/)
+      for (const m of svg.matchAll(/(?:xlink:)?href="([^"]*)"/g)) expect(m[1]).toMatch(/^#/)
+      for (const m of svg.matchAll(/url\(\s*['"]?([^)'"]*)/g)) expect(m[1]).toMatch(/^#/)
     })
+
+    it("lets text attributes win over the inherited defaults", () => {
+      expect(cssOf(svg)).not.toMatch(/(^|[},\s])text\s*\{/)
+    })
+  })
+
+  it("gives every README image a non-empty alt text", () => {
+    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8")
+    const imgs = [...readme.matchAll(/<img\b[^>]*>/g)].map((m) => m[0])
+    expect(imgs.length).toBeGreaterThan(20)
+    for (const img of imgs) expect(img).toMatch(/\salt="[^"]+"/)
+  })
+
+  it("describes every index row from its own data, even when names repeat", () => {
+    const rows = data.index.flatMap((g) => g.rows)
+    const dup = {
+      ...data,
+      index: [{ ...data.index[0]!, rows: [rows[0]!, { ...rows[0]!, n: "99", desc: "Second" }] }],
+    }
+    const out = buildAll(dup)
+    expect(out.get("index-r99-dark.svg")).toContain("Second")
+    expect(buildReadme(dup, out)).toContain("99 " + rows[0]!.name + ": Second")
+  })
+
+  it("wraps index descriptions into at most two lines that fit the mockup's column", () => {
+    for (const r of data.index.flatMap((g) => g.rows)) {
+      const lines = wrap(r.desc)
+      expect(lines.length, r.name).toBeLessThanOrEqual(2)
+      for (const l of lines) expect(sansWidth(l), l).toBeLessThanOrEqual(344)
+    }
+  })
+
+  it("matches the mockup's section heights so GitHub's margins land on its spacing", () => {
+    const h = (name: string) =>
+      Number(files.get(`${name}-dark.svg`)!.match(/viewBox="0 0 830 (\d+)"/)![1])
+    expect(h("header")).toBe(302)
+    expect(h("deploy")).toBe(363)
+    expect(h("stack")).toBe(459)
+    expect(h("activity")).toBe(419)
+    expect(h("heading-activity")).toBe(27)
+    expect(h("heading-stack")).toBe(43)
+    const rows = data.index.flatMap((g) => g.rows).length
+    const sum = ["g0", "g1", ...data.index.flatMap((g) => g.rows.map((r) => `r${r.n}`))]
+      .map((k) => h(`index-${k}`))
+      .reduce((a, b) => a + b, 0)
+    expect(sum).toBe(2 * 32 + rows * 65)
+  })
+
+  describe("header motion", () => {
+    const header = files.get("header-dark.svg")!
+    const css = cssOf(header)
+
+    it("has enough frames to read as continuous motion", () => {
+      expect(FRAMES).toBeGreaterThanOrEqual(10)
+      expect(FRAMES).toBeLessThanOrEqual(16)
+      expect((header.match(/<g class="f\d+"/g) ?? []).length).toBe(FRAMES)
+    })
+
+    it("switches frames without crossfade", () => {
+      expect(css).toContain("animation-timing-function:step-end")
+      for (const m of css.matchAll(/@keyframes f\d+\{([^}]*(?:\}[^}]*)*?)\}\n/g))
+        for (const v of m[1]!.matchAll(/opacity:([\d.]+)/g)) expect(["0", "1"]).toContain(v[1])
+    })
+
+    it("cycles in under fifteen seconds at the mockup's drift speed", () => {
+      expect(PHASE_RATE).toBe(0.11)
+      const cycle = 2 * (FRAMES - 1) * SLOT_S
+      expect(cycle).toBeLessThanOrEqual(15)
+      expect(css).toContain(`animation-duration:${cycle}s`)
+    })
+
+    it("shows exactly one frame when animations are off", () => {
+      expect((header.match(/<g class="f\d+" opacity="0"/g) ?? []).length).toBe(FRAMES - 1)
+    })
+  })
+
+  describe("deploy motion", () => {
+    const deploy = files.get("deploy-dark.svg")!
+
+    it("sends one packet along every edge with the mockup's phases", () => {
+      const packets = [
+        ...deploy.matchAll(
+          /<path class="packet" style="--p:(-?[\d.]+)s" d="([^"]+)" pathLength="100"/g,
+        ),
+      ]
+      expect(packets.length).toBe(data.deploy.edges.length)
+      expect(packets.map((m) => Number(m[1]))).toEqual(
+        [0, -2.23, -1.86, -1.49, -1.12, -0.75, -0.38, -0.01].map((x) => x + 0),
+      )
+      expect(packetPhase(7)).toBe(-0.01)
+      const edges = [...deploy.matchAll(/<path class="edge" d="([^"]+)"/g)].map((m) => m[1])
+      expect(packets.map((m) => m[2])).toEqual(edges)
+    })
+  })
+
+  it("grows the heading hairline 0.15 s after the label rises", () => {
+    const h = files.get("heading-deploy-dark.svg")!
+    expect(h).toContain('class="line" style="--d:0.85s"')
+    expect(h).toContain('class="rise" style="--d:0.7s"')
   })
 
   it("renders every day of the activity map", () => {

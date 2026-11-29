@@ -1,12 +1,12 @@
-import { esc, MONO_ADV, n, delay, panel, panelDefs, sec, svgDoc, WIDTH } from "./common.ts"
+import { esc, MONO_ADV, n, delay, panel, panelDefs, svgDoc, WIDTH } from "./common.ts"
 import type { Theme } from "./theme.ts"
 import type { DeployNode, ProfileData } from "./types.ts"
 
-const PAD = 18
-const MAP_TOP = 48
+const PAD = 19
+const MAP_TOP = 44
 const MAP_H = 300
 const NODE_H = 30
-export const DEPLOY_HEIGHT = MAP_TOP + MAP_H + PAD
+export const DEPLOY_HEIGHT = MAP_TOP + MAP_H + 19
 
 const mapW = WIDTH - 2 * PAD
 const px = (pct: number) => PAD + (pct / 100) * mapW
@@ -34,7 +34,7 @@ function node(t: Theme, nd: DeployNode, i: number): string {
 }
 
 /** Accessible summary derived from the nodes: products belong to the domain that shares their colour token. */
-function deployLabel(d: ProfileData): string {
+export function deployLabel(d: ProfileData): string {
   const root = d.deploy.nodes.find((x) => x.kind === "root")?.label ?? ""
   const parts = d.deploy.nodes
     .filter((x) => x.kind === "domain")
@@ -47,10 +47,16 @@ function deployLabel(d: ProfileData): string {
   return `Deploy map: ${root} routes to ${parts.join(", ")}`
 }
 
+/** Mockup phases of the travelling packets: edge 0 starts at 0, the others are spread evenly over the 2.6 s loop. */
+export function packetPhase(i: number): number {
+  return i === 0 ? 0 : -Math.round((2.23 - 0.37 * (i - 1)) * 100) / 100
+}
+
 export function buildDeploy(t: Theme, d: ProfileData): string {
   const css = `.edge{stroke-dasharray:3 3;animation:flow 1.4s linear infinite}\n`
   let edges = ""
-  for (const e of d.deploy.edges) {
+  let packets = ""
+  for (const [i, e] of d.deploy.edges.entries()) {
     const [x0, y0, a, b, c, dd, x1, y1] = e.curve as [
       number,
       number,
@@ -62,17 +68,20 @@ export function buildDeploy(t: Theme, d: ProfileData): string {
       number,
     ]
     const p = (x: number, y: number) => `${n(px(x))} ${n(py(y))}`
-    edges += `<path class="edge" d="M${p(x0, y0)}C${p(a, b)},${p(c, dd)},${p(x1, y1)}" fill="none" stroke="${t.tok[e.token]}" stroke-opacity=".75"/>`
+    const path = `M${p(x0, y0)}C${p(a, b)},${p(c, dd)},${p(x1, y1)}`
+    edges += `<path class="edge" d="${path}" fill="none" stroke="${t.tok[e.token]}" stroke-opacity=".7"/>`
+    packets += `<path class="packet" style="--p:${packetPhase(i)}s" d="${path}" pathLength="100" fill="none" stroke="${t.tok[e.token]}" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 96"/>`
   }
   let out = panelDefs(t) + panel(t, 0, 0, WIDTH, DEPLOY_HEIGHT)
   out += `<text x="${PAD}" y="30" fill="${t.muted}">${esc(d.deploy.caption[0])}</text>`
   out += `<text x="${WIDTH - PAD}" y="30" text-anchor="end" fill="${t.muted}">${esc(d.deploy.caption[1])}</text>`
-  out += `<g class="fade" style="--d:${sec(0.2)}">${edges}</g>`
+  out += `<g class="fade" ${delay(0.2, 1.2)}>${edges}</g>`
+  out += packets
   out += d.deploy.nodes.map((nd, i) => node(t, nd, i)).join("")
   return svgDoc({
     height: DEPLOY_HEIGHT,
     label: deployLabel(d),
     css,
-    body: `<g class="rise" ${delay(0)}>${out}</g>`,
+    body: `<g class="rise" ${delay(0.1, 0.7)}>${out}</g>`,
   })
 }
