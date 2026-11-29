@@ -1,17 +1,16 @@
 import { DOMParser } from "@xmldom/xmldom"
 import { describe, expect, it } from "vitest"
-import { readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { buildAll, loadProfile } from "./build-svg.ts"
+import { HEIGHT, WIDTH } from "./header/plan.ts"
 import { buildReadme } from "./readme.ts"
 import { packetPhase } from "./svg/deploy.ts"
-import { FRAMES, PHASE_RATE, SLOT_S } from "./svg/header.ts"
 import { sansWidth, wrap } from "./svg/index.ts"
 import { contrast, DARK, ensureContrast, LIGHT } from "./svg/theme.ts"
 
 const files = buildAll()
 const data = loadProfile()
 const SECTIONS = [
-  "header",
   "activity",
   "deploy",
   "stack",
@@ -24,8 +23,7 @@ const SECTIONS = [
   ...data.index.flatMap((g) => g.rows.map((r) => `index-r${r.n}`)),
 ]
 const isPill = (name: string) => name.startsWith("pill-")
-/** The header carries FRAMES dot layers; every other file stays small. */
-const budgetKB = (name: string) => (name.startsWith("header-") ? 450 : 250)
+const budgetKB = () => 250
 const cssOf = (svg: string) => svg.match(/<style>([\s\S]*?)<\/style>/)![1]!
 
 function parse(svg: string): Document {
@@ -138,7 +136,7 @@ describe("build-svg", () => {
     })
 
     it("stays within its size budget", () => {
-      expect(Buffer.byteLength(svg)).toBeLessThanOrEqual(budgetKB(name) * 1024)
+      expect(Buffer.byteLength(svg)).toBeLessThanOrEqual(budgetKB() * 1024)
     })
 
     it("animates only with defined keyframes and switches motion off for prefers-reduced-motion", () => {
@@ -197,7 +195,6 @@ describe("build-svg", () => {
   it("matches the mockup's section heights so GitHub's margins land on its spacing", () => {
     const h = (name: string) =>
       Number(files.get(`${name}-dark.svg`)!.match(/viewBox="0 0 830 (\d+)"/)![1])
-    expect(h("header")).toBe(302)
     expect(h("deploy")).toBe(363)
     expect(h("stack")).toBe(459)
     expect(h("activity")).toBe(419)
@@ -210,31 +207,23 @@ describe("build-svg", () => {
     expect(sum).toBe(2 * 32 + rows * 65)
   })
 
-  describe("header motion", () => {
-    const header = files.get("header-dark.svg")!
-    const css = cssOf(header)
+  describe("header", () => {
+    const readme = buildReadme(data, files)
 
-    it("has enough frames to read as continuous motion", () => {
-      expect(FRAMES).toBeGreaterThanOrEqual(10)
-      expect(FRAMES).toBeLessThanOrEqual(16)
-      expect((header.match(/<g class="f\d+"/g) ?? []).length).toBe(FRAMES)
+    it("is the recorded animation, per colour scheme, at the README column size", () => {
+      for (const theme of ["dark", "light"]) {
+        expect(readme).toContain(`assets/header/header-${theme}.webp`)
+        for (const f of [`header-${theme}.webp`])
+          expect(existsSync(new URL(`../assets/header/${f}`, import.meta.url)), f).toBe(true)
+      }
+      expect(readme).toContain(`width="${WIDTH}" height="${HEIGHT}"`)
     })
 
-    it("switches frames without crossfade", () => {
-      expect(css).toContain("animation-timing-function:step-end")
-      for (const m of css.matchAll(/@keyframes f\d+\{([^}]*(?:\}[^}]*)*?)\}\n/g))
-        for (const v of m[1]!.matchAll(/opacity:([\d.]+)/g)) expect(["0", "1"]).toContain(v[1])
-    })
-
-    it("cycles in under fifteen seconds at the mockup's drift speed", () => {
-      expect(PHASE_RATE).toBe(0.11)
-      const cycle = 2 * (FRAMES - 1) * SLOT_S
-      expect(cycle).toBeLessThanOrEqual(15)
-      expect(css).toContain(`animation-duration:${cycle}s`)
-    })
-
-    it("shows exactly one frame when animations are off", () => {
-      expect((header.match(/<g class="f\d+" opacity="0"/g) ?? []).length).toBe(FRAMES - 1)
+    it("stays within two megabytes per file", () => {
+      for (const f of readdirSync(new URL("../assets/header/", import.meta.url)))
+        expect(statSync(new URL(`../assets/header/${f}`, import.meta.url)).size, f).toBeLessThan(
+          2 * 1024 * 1024,
+        )
     })
   })
 
