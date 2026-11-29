@@ -14,7 +14,7 @@
  *   OUT_DIR     output directory (default assets/header)
  */
 import { execFileSync, spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
@@ -180,46 +180,54 @@ async function main(): Promise<void> {
   mkdirSync(outDir, { recursive: true })
   const specs = frameSpecs()
   const closure = closureSpec()
-  // 2x variants are 2.3-2.7 MB each (lossless), over the 2 MB budget, so only 1x is shipped
-  for (const theme of ["dark", "light"] as const) {
-    const tmp = mkdtempSync(join(tmpdir(), "header-"))
-    const file = join(outDir, `header-${theme}.webp`)
-    try {
-      await record(pw, theme, closure ? [...specs, closure] : specs, tmp)
-      if (closure) {
-        // the morph ends on the field of frame 0: the extra frame must be pixel for pixel frame 0
-        const a = readFileSync(join(tmp, frameFile(0)))
-        const b = readFileSync(join(tmp, frameFile(closure.index)))
-        if (!a.equals(b))
-          throw new Error(
-            `${theme}: the loop does not close, frame ${closure.index} differs from frame 0`,
-          )
-        rmSync(join(tmp, frameFile(closure.index)))
+  // 2x variants are 2.3-2.7 MB each (lossless), over the 2 MB budget, so only 1x is shipped.
+  // Both WebPs are encoded into a temp dir and moved into outDir only after both succeeded,
+  // so a failed build never deletes or half-replaces the committed images.
+  const staging = mkdtempSync(join(tmpdir(), "header-out-"))
+  const built: string[] = []
+  try {
+    for (const theme of ["dark", "light"] as const) {
+      const tmp = mkdtempSync(join(tmpdir(), "header-"))
+      const name = `header-${theme}.webp`
+      const file = join(staging, name)
+      try {
+        await record(pw, theme, closure ? [...specs, closure] : specs, tmp)
+        if (closure) {
+          // the morph ends on the field of frame 0: the extra frame must be pixel for pixel frame 0
+          const a = readFileSync(join(tmp, frameFile(0)))
+          const b = readFileSync(join(tmp, frameFile(closure.index)))
+          if (!a.equals(b))
+            throw new Error(
+              `${theme}: the loop does not close, frame ${closure.index} differs from frame 0`,
+            )
+          rmSync(join(tmp, frameFile(closure.index)))
+        }
+        ffmpeg([
+          "-framerate",
+          String(FPS),
+          "-i",
+          join(tmp, "f%03d.png"),
+          "-c:v",
+          "libwebp_anim",
+          "-lossless",
+          "1",
+          "-compression_level",
+          "6",
+          "-loop",
+          "0",
+          "-pix_fmt",
+          "rgba",
+          file,
+        ])
+        built.push(name)
+        console.log(`${name}  ${WIDTH}x${HEIGHT}  ${specs.length} frames, seam ${TAIL} frames`)
+      } finally {
+        rmSync(tmp, { recursive: true, force: true })
       }
-      ffmpeg([
-        "-framerate",
-        String(FPS),
-        "-i",
-        join(tmp, "f%03d.png"),
-        "-c:v",
-        "libwebp_anim",
-        "-lossless",
-        "1",
-        "-compression_level",
-        "6",
-        "-loop",
-        "0",
-        "-pix_fmt",
-        "rgba",
-        file,
-      ])
-      console.log(`${file}  ${WIDTH}x${HEIGHT}  ${specs.length} frames, seam ${TAIL} frames`)
-    } catch (err) {
-      rmSync(file, { force: true }) // no half-written WebP
-      throw err
-    } finally {
-      rmSync(tmp, { recursive: true, force: true })
     }
+    for (const name of built) copyFileSync(join(staging, name), join(outDir, name))
+  } finally {
+    rmSync(staging, { recursive: true, force: true })
   }
 }
 
