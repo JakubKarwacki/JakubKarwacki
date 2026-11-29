@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/readme/header.png" alt="Header image: Hi, I'm Jakub — topographic contour map with the Nx wordmark" width="830"></p>
+<p align="center"><img src="assets/readme/header.png" alt="Header: topographic contour map with a halftone Nx mark" width="830"></p>
 
 <p align="center">
   <a href="https://nxdeploy.com/">Website · <b>nxdeploy.com</b></a> ·

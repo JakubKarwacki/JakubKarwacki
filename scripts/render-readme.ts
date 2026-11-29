@@ -1,3 +1,4 @@
+import { join } from "node:path"
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { chromium, type Page } from "playwright"
@@ -105,7 +106,7 @@ async function main(): Promise<void> {
   const written: string[] = []
   try {
     for (const [file, buf] of shots) {
-      const target = `${OUT_DIR}${file}`
+      const target = join(OUT_DIR, file)
       if (!shouldOverwrite(buf, await readIfExists(target))) {
         console.log(`unchanged ${file}`)
         continue
@@ -113,10 +114,10 @@ async function main(): Promise<void> {
       await writeFile(`${target}.tmp`, buf)
       written.push(file)
     }
-    for (const file of written) await rename(`${OUT_DIR}${file}.tmp`, `${OUT_DIR}${file}`)
+    for (const file of written) await rename(join(OUT_DIR, `${file}.tmp`), join(OUT_DIR, file))
     for (const file of written) console.log(`wrote ${file}`)
   } catch (err) {
-    await Promise.all(written.map((file) => rm(`${OUT_DIR}${file}.tmp`, { force: true })))
+    await Promise.all(written.map((file) => rm(join(OUT_DIR, `${file}.tmp`), { force: true })))
     throw err
   }
 }
