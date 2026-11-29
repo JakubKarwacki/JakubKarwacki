@@ -2,7 +2,6 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { buildActivity } from "./svg/activity.ts"
 import { buildDeploy } from "./svg/deploy.ts"
-import { buildHeader } from "./svg/header.ts"
 import { buildHeading, HEADINGS } from "./svg/heading.ts"
 import { buildIndex } from "./svg/index.ts"
 import { buildPill, pillSpecs } from "./svg/pill.ts"
@@ -21,7 +20,6 @@ export function loadProfile(): ProfileData {
 export function buildAll(data: ProfileData = loadProfile()): Map<string, string> {
   const out = new Map<string, string>()
   for (const t of THEMES) {
-    out.set(`header-${t.id}.svg`, buildHeader(t))
     out.set(`activity-${t.id}.svg`, buildActivity(t, data))
     out.set(`deploy-${t.id}.svg`, buildDeploy(t, data))
     out.set(`stack-${t.id}.svg`, buildStack(t, data))
