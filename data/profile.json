@@ -83,7 +83,8 @@
     "endLabel": "3,844"
   },
   "deploy": {
-    "caption": ["ROUTES", "3 DOMAINS · 5 PRODUCTS"],
+    "caption": ["ROUTES", "2 DOMAINS · 5 PRODUCTS"],
+    "hrefNote": "TEMPORARY: FreshSpin and NoiseMon link to /projects/<slug>/ until their pages move to the final https://nxdeploy.com/FreshSpin/ and https://nxdeploy.com/NoiseMon/",
     "nodes": [
       {
         "id": "nx",
@@ -92,7 +93,7 @@
         "href": "https://nxdeploy.com/",
         "left": 2,
         "width": 9,
-        "top": 50
+        "top": 54
       },
       {
         "id": "d1",
@@ -102,17 +103,7 @@
         "token": "blue",
         "left": 28,
         "width": 22,
-        "top": 18
-      },
-      {
-        "id": "d2",
-        "label": "noisemon.io",
-        "kind": "domain",
-        "href": "https://noisemon.io",
-        "token": "cyan",
-        "left": 28,
-        "width": 22,
-        "top": 62
+        "top": 22
       },
       {
         "id": "d3",
@@ -128,7 +119,7 @@
         "id": "p1",
         "label": "BookingHost",
         "kind": "product",
-        "href": "https://nxdeploy.com/projects/bookinghost/",
+        "href": "https://nxdeploy.com/BookingHost/",
         "token": "blue",
         "left": 66,
         "width": 32,
@@ -138,7 +129,7 @@
         "id": "p2",
         "label": "YesGen",
         "kind": "product",
-        "href": "https://nxdeploy.com/projects/yesgen/",
+        "href": "https://nxdeploy.com/YesGen/",
         "token": "blue",
         "left": 66,
         "width": 32,
@@ -158,11 +149,11 @@
         "id": "p4",
         "label": "NoiseMon",
         "kind": "product",
-        "href": "https://noisemon.io",
-        "token": "cyan",
+        "href": "https://nxdeploy.com/projects/noisemon/",
+        "token": "blue",
         "left": 66,
         "width": 32,
-        "top": 62
+        "top": 54
       },
       {
         "id": "p5",
@@ -177,13 +168,12 @@
       }
     ],
     "edges": [
-      { "curve": [11, 50, 19.5, 50, 19.5, 18, 28, 18], "token": "blue" },
-      { "curve": [11, 50, 19.5, 50, 19.5, 62, 28, 62], "token": "cyan" },
-      { "curve": [11, 50, 19.5, 50, 19.5, 86, 28, 86], "token": "yellow" },
-      { "curve": [50, 18, 58, 18, 58, 6, 66, 6], "token": "blue" },
-      { "curve": [50, 18, 58, 18, 58, 22, 66, 22], "token": "blue" },
-      { "curve": [50, 18, 58, 18, 58, 38, 66, 38], "token": "blue" },
-      { "curve": [50, 62, 58, 62, 58, 62, 66, 62], "token": "cyan" },
+      { "curve": [11, 54, 19.5, 54, 19.5, 22, 28, 22], "token": "blue" },
+      { "curve": [11, 54, 19.5, 54, 19.5, 86, 28, 86], "token": "yellow" },
+      { "curve": [50, 22, 58, 22, 58, 6, 66, 6], "token": "blue" },
+      { "curve": [50, 22, 58, 22, 58, 22, 66, 22], "token": "blue" },
+      { "curve": [50, 22, 58, 22, 58, 38, 66, 38], "token": "blue" },
+      { "curve": [50, 22, 58, 22, 58, 54, 66, 54], "token": "blue" },
       { "curve": [50, 86, 58, 86, 58, 86, 66, 86], "token": "yellow" }
     ]
   },
@@ -580,7 +570,7 @@
         {
           "n": "05",
           "name": "NoiseMon",
-          "href": "https://noisemon.io",
+          "href": "https://nxdeploy.com/projects/noisemon/",
           "desc": "Noise sensor for rental apartments: 24/7 levels, FFT party detection, escalating alerts.",
           "stack": "ESP32 · C · Go"
         },

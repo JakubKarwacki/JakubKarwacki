@@ -102,15 +102,15 @@ describe("build-svg", () => {
     expect(rows["BookingHost"]).toBe(page("bookinghost"))
     expect(rows["YesGen"]).toBe(page("yesgen"))
     expect(rows["FreshSpin"]).toBe(page("freshspin"))
+    expect(rows["NoiseMon"]).toBe(page("noisemon"))
     expect(nodes).toEqual({
       Nx_: "https://nxdeploy.com/",
       "nxdeploy.com": "https://nxdeploy.com/",
-      "noisemon.io": "https://noisemon.io",
       "yesopen.com": "https://yesopen.com",
-      BookingHost: page("bookinghost"),
-      YesGen: page("yesgen"),
+      BookingHost: "https://nxdeploy.com/BookingHost/",
+      YesGen: "https://nxdeploy.com/YesGen/",
       FreshSpin: page("freshspin"),
-      NoiseMon: "https://noisemon.io",
+      NoiseMon: page("noisemon"),
       YesOpen: "https://yesopen.com",
     })
   })
@@ -168,8 +168,8 @@ describe("build-svg", () => {
     })
 
     it("gives every tile a non-empty alt describing it", () => {
-      expect(node("p1").label).toBe("BookingHost: nxdeploy.com/projects/bookinghost/")
-      expect(node("p4").label).toBe("NoiseMon: noisemon.io")
+      expect(node("p1").label).toBe("BookingHost: nxdeploy.com/BookingHost/")
+      expect(node("p4").label).toBe("NoiseMon: nxdeploy.com/projects/noisemon/")
       for (const t of tiles.filter((x) => x.node)) {
         expect(t.label.length).toBeGreaterThan(2)
         const [name, target] = t.label.split(": ")
@@ -342,9 +342,9 @@ describe("build-svg", () => {
       for (const svg of all) for (const m of svg.matchAll(packetRe)) byPath.set(m[2]!, Number(m[1]))
       expect(byPath.size).toBe(data.deploy.edges.length)
       expect([...byPath.values()].sort((a, b) => a - b)).toEqual(
-        [-2.23, -1.86, -1.49, -1.12, -0.75, -0.38, -0.01, 0].map((x) => x + 0),
+        [-2.23, -1.86, -1.49, -1.12, -0.75, -0.38, 0].map((x) => x + 0),
       )
-      expect(packetPhase(7)).toBe(-0.01)
+      expect(packetPhase(6)).toBe(-0.38)
     })
 
     it("keeps the packet, with the same path and phase, in every tile its route crosses", () => {

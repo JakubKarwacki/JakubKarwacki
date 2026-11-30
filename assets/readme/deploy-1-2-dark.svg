@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 36" width="28" height="36" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" letter-spacing=".06em" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 42" width="28" height="42" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" letter-spacing=".06em" aria-hidden="true">
 <style>@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .rise{animation:rise var(--r,.6s) cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<g transform="translate(-802 -44)"><g class="rise" style="--d:0.1s;--r:0.7s"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141416"/><stop offset="1" stop-color="#0B0B0C"/></linearGradient></defs><rect x="0.5" y="0.5" width="829" height="362" rx="14" fill="url(#pg)" stroke="#222225"/><line x1="14" y1="1.5" x2="816" y2="1.5" stroke="#fff" stroke-opacity=".05"/><text x="811" y="30" text-anchor="end" fill="#8E8E93">3 DOMAINS · 5 PRODUCTS</text></g></g>
+<g transform="translate(-802 -44)"><g class="rise" style="--d:0.1s;--r:0.7s"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141416"/><stop offset="1" stop-color="#0B0B0C"/></linearGradient></defs><rect x="0.5" y="0.5" width="829" height="362" rx="14" fill="url(#pg)" stroke="#222225"/><line x1="14" y1="1.5" x2="816" y2="1.5" stroke="#fff" stroke-opacity=".05"/><text x="811" y="30" text-anchor="end" fill="#8E8E93">2 DOMAINS · 5 PRODUCTS</text></g></g>
 </svg>

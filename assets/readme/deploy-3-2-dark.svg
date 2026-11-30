@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 42" width="28" height="42" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" letter-spacing=".06em" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 48" width="28" height="48" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" letter-spacing=".06em" aria-hidden="true">
 <style>@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .rise{animation:rise var(--r,.6s) cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}

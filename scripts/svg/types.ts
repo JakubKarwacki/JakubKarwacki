@@ -63,6 +63,6 @@ export interface ProfileData {
   days: number[]
   stats: { total: number; peak: number; peakLabel: string; streakDays: number; streakLabel: string }
   cumulative: { points: [number, number][]; markerX: number; endLabel: string }
-  deploy: { caption: [string, string]; nodes: DeployNode[]; edges: DeployEdge[] }
+  deploy: { caption: [string, string]; hrefNote?: string; nodes: DeployNode[]; edges: DeployEdge[] }
   stack: StackGroup[]
 }

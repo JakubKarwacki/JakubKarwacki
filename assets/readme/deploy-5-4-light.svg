@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 36" width="28" height="36" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" letter-spacing=".06em" aria-hidden="true">
-<style>@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-.rise{animation:rise var(--r,.6s) cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
-</style>
-<g transform="translate(-802 -212)"><g class="rise" style="--d:0.1s;--r:0.7s"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f6f8fa"/></linearGradient></defs><rect x="0.5" y="0.5" width="829" height="362" rx="14" fill="url(#pg)" stroke="#d1d9e0"/></g></g>
-</svg>
