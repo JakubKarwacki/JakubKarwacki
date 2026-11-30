@@ -65,12 +65,14 @@ export function svgDoc(opts: {
   css: string
   body: string
   width?: number
+  /** Replaces the shared stylesheet, for files that use only a few of its rules. */
+  base?: string
 }): string {
-  const { height, label, css, body, width = WIDTH } = opts
+  const { height, label, css, body, width = WIDTH, base = BASE_CSS } = opts
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="${MONO}" font-size="10" letter-spacing=".06em" role="img" aria-label="${esc(label)}">\n` +
-    `<title>${esc(label)}</title>\n<style>${BASE_CSS}${css}</style>\n${body}\n</svg>\n`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="${MONO}" font-size="10" letter-spacing=".06em" ${label ? `role="img" aria-label="${esc(label)}"` : `aria-hidden="true"`}>\n` +
+    `${label ? `<title>${esc(label)}</title>\n` : ""}<style>${base}${css}</style>\n${body}\n</svg>\n`
   )
 }
 

@@ -23,6 +23,8 @@ export interface DeployNode {
   width: number
   top: number
   note?: string
+  /** Where clicking the node's tile in the README leads. */
+  href?: string
 }
 
 export interface DeployEdge {
@@ -61,6 +63,6 @@ export interface ProfileData {
   days: number[]
   stats: { total: number; peak: number; peakLabel: string; streakDays: number; streakLabel: string }
   cumulative: { points: [number, number][]; markerX: number; endLabel: string }
-  deploy: { caption: [string, string]; nodes: DeployNode[]; edges: DeployEdge[] }
+  deploy: { caption: [string, string]; hrefNote?: string; nodes: DeployNode[]; edges: DeployEdge[] }
   stack: StackGroup[]
 }
